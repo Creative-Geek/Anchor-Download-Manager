@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="linear-gradient-1" x1="340.715" y1="188.748" x2="340.715" y2="634.902" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <title>anchor-emerald-mark-on-dark.svg</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M448.25 423.802 L448.25 208.886 C448.25 197.764 460.224 188.748 474.996 188.748 L549.004 188.748 C563.776 188.748 575.75 197.764 575.75 208.886 L575.75 423.802 C575.75 432.638 585.264 439.802 597 439.802 L656 439.802 C680 439.802 692 467.802 676 485.802 L538 623.802 C531.21 630.892 521.818 634.902 512 634.902 C502.182 634.902 492.79 630.892 486 623.802 L348 485.802 C332 467.802 344 439.802 368 439.802 L427 439.802 C438.736 439.802 448.25 432.638 448.25 423.802 Z" fill="url(#linear-gradient-1)"/>
+    <path d="M232 503.552 C232 658.192 357.36 783.552 512 783.552 C666.64 783.552 792 658.192 792 503.552" fill="none" stroke="#f4f4f5" stroke-width="127.5" stroke-linecap="round"/>
+  </g>
+</svg>

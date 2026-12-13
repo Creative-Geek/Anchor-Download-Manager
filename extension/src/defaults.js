@@ -1,0 +1,148 @@
+/**
+ * Default settings and owner-provided lists for Anchor Downloader.
+ *
+ * Allowlist model: the extension only hands off downloads whose filename, URL path or
+ * MIME table entry names one of these extensions. Everything else is left to the browser, which
+ * prevents handoff storms on browser start. The list is the only authority: a server's
+ * `Content-Disposition: attachment` does not bypass it.
+ */
+
+// Filename extensions, lowercase, no leading dot. Split-archive parts (r00-r999)
+// are matched by a pattern in interceptor.js instead of being listed here.
+export const DEFAULT_INTERCEPT_EXTENSIONS = [
+  '3gp', '7z', 'aac', 'ace', 'aif', 'apk', 'arj', 'asf', 'avi', 'bin', 'bz2', 'doc', 'docx', 'exe',
+  'flac', 'flv', 'gz', 'gzip', 'img', 'iso', 'lzh', 'm4a', 'm4v', 'mkv', 'mov', 'mp3', 'mp4', 'mpa',
+  'mpe', 'mpeg', 'mpg', 'msi', 'msu', 'ogg', 'ogv', 'plj', 'pps', 'ppt', 'pth', 'qt', 'ra', 'rar',
+  'rm', 'rmvb', 'safetensors', 'sea', 'sit', 'sitx', 'so', 'tar', 'tgz', 'tif', 'tiff', 'wav', 'webm',
+  'wma', 'wmv', 'z', 'zip',
+];
+
+// Never intercepted, even when the extension matches. `*.` matches any subdomain
+// and the bare domain; plain entries match the host exactly or as a parent domain.
+export const DEFAULT_EXCLUDED_DOMAINS = [
+  '*.update.microsoft.com',
+  'download.windowsupdate.com',
+  '*.download.windowsupdate.com',
+  'siteseal.thawte.com',
+  'ecom.cimetz.com',
+  '*.voice2page.com',
+  'compiles.overleafusercontent.com',
+];
+
+// MIME-to-extension dictionary reduced to the first extension of each entry: the server's
+// Content-Type only names a candidate extension, and the extension allowlist above still decides.
+// Keeping the full table means any extension added to the allowlist later works without modifying this module.
+export const MIME_EXTENSION = {
+  'text/html': 'html',
+  'text/css': 'css',
+  'text/javascript': 'js',
+  'text/mspg-legacyinfo': 'msi',
+  'text/plain': 'txt',
+  'text/srt': 'srt',
+  'text/vtt': 'vtt',
+  'text/xml': 'xml',
+  'text/x-javascript': 'js',
+  'text/x-json': 'json',
+  'application/dash+xml': 'mpd',
+  'application/f4m+xml': 'f4m',
+  'application/gzip': 'gz',
+  'application/javascript': 'js',
+  'application/json': 'json',
+  'application/json+protobuf': 'json',
+  'application/msword': 'doc',
+  'application/ocsp-response': 'ocsp',
+  'application/octet-stream-m3u8': 'm3u8',
+  'application/pdf': 'pdf',
+  'application/pkix-crl': 'crl',
+  'application/torrent': 'torrent',
+  'application/ttaf+xml': 'dfxp',
+  'application/ttml+xml': 'ttml',
+  'application/vnd.apple.mpegurl': 'm3u8',
+  'application/vnd.yt-ump': 'ump',
+  'application/zip': 'zip',
+  // RFC 7903 name for RAR; kept deliberately alongside x-rar-compressed.
+  'application/vnd.rar': 'rar',
+  'application/x-7z-compressed': '7z',
+  'application/x-aim': 'plj',
+  'application/x-bittorrent': 'torrent',
+  'application/x-chrome-extension': 'crx',
+  'application/x-compress': 'z',
+  'application/x-compress-7z': '7z',
+  'application/x-compressed': 'arj',
+  'application/x-dosexec': 'exe',
+  'application/x-gtar': 'tar',
+  'application/x-gzip': 'gz',
+  'application/x-gzip-compressed': 'gz',
+  'application/x-javascript': 'js',
+  'application/x-mpegurl': 'm3u8',
+  'application/x-msdos-program': 'exe',
+  'application/x-msi': 'msi',
+  'application/x-msp': 'msp',
+  'application/x-ole-storage': 'msi',
+  'application/x-rar': 'rar',
+  'application/x-rar-compressed': 'rar',
+  'application/x-sdlc': 'exe',
+  'application/x-shockwave-flash': 'swf',
+  'application/x-silverlight-app': 'xap',
+  'application/x-subrip': 'srt',
+  'application/x-tar': 'tar',
+  'application/x-zip': 'zip',
+  'application/x-zip-compressed': 'zip',
+  'video/3gpp': '3gp',
+  'video/3gpp2': '3gp',
+  'video/avi': 'avi',
+  'video/f4f': 'f4f',
+  'video/f4m': 'f4m',
+  'video/flv': 'flv',
+  'video/mp2t': 'ts',
+  'video/mp4': 'mp4',
+  'video/mpeg': 'mpg',
+  'video/mpegurl': 'm3u',
+  'video/mpg4': 'mp4',
+  'video/msvideo': 'avi',
+  'video/quicktime': 'mov',
+  'video/vnd.mpeg.dash.mpd': 'mpd',
+  'video/webm': 'webm',
+  'video/x-flash-video': 'flv',
+  'video/x-flv': 'flv',
+  'video/x-mp4': 'mp4',
+  'video/x-mpegurl': 'm3u',
+  'video/x-mpg4': 'mp4',
+  'video/x-ms-asf': 'asf',
+  'video/x-ms-wmv': 'wmv',
+  'video/x-msvideo': 'avi',
+  'audio/3gpp': '3gp',
+  'audio/3gpp2': '3gp',
+  'audio/mp2t': 'ts',
+  'audio/mp3': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/mp4a-latm': 'm4a',
+  'audio/mpeg': 'mp3',
+  'audio/mpeg4-generic': 'm4a',
+  'audio/mpegurl': 'm3u',
+  'audio/webm': 'webm',
+  'audio/wav': 'wav',
+  'audio/x-mpeg': 'mp3',
+  'audio/x-mpegurl': 'm3u',
+  'audio/x-ms-wma': 'wma',
+  'audio/x-wav': 'wav',
+  'ilm/tm': 'mp3',
+  'image/avif': 'avif',
+  'image/gif': 'gif',
+  'image/icon': 'ico',
+  'image/jpg': 'jpg',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/tiff': 'tif',
+  'image/vnd.microsoft.icon': 'ico',
+  'image/webp': 'webp',
+  'image/x-icon': 'ico',
+  'flv-application/octet-stream': 'flv',
+};
+
+export const DEFAULT_SETTINGS = {
+  enabled: true,
+  minSizeBytes: 0,
+  interceptExtensions: DEFAULT_INTERCEPT_EXTENSIONS,
+  excludedDomains: DEFAULT_EXCLUDED_DOMAINS,
+};

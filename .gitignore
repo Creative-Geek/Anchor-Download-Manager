@@ -1,0 +1,13 @@
+/target
+/qt-app/build
+/qt-app/CMakeUserPresets.json
+/dist
+*.anchor
+*.log
+.env
+*.pem
+*.pfx
+
+__pycache__/
+*.pyc
+.wrangler/

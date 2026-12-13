@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anchor Downloader</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --surface: #18181b;
+      --panel: #222226;
+      --line: rgba(244, 244, 245, 0.09);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --faint: #7c7c86;
+      --accent: #33c368;
+      --accent-text: #3ddb77;
+      --accent-soft: rgba(51, 195, 104, 0.14);
+      --danger: #f87171;
+      --line-strong: rgba(244, 244, 245, 0.14);
+      --track-off: #3f3f46;
+      --thumb: #ffffff;
+      --hover: rgba(244, 244, 245, 0.06);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        color-scheme: light;
+        --surface: #f4f4f5;
+        --panel: #ffffff;
+        --line: rgba(24, 24, 27, 0.10);
+        --line-strong: rgba(24, 24, 27, 0.16);
+        --text: #18181b;
+        --muted: #52525b;
+        --faint: #71717a;
+        --accent-text: #15803d;
+        --accent-soft: rgba(22, 163, 74, 0.11);
+        --danger: #dc2626;
+        --track-off: #d4d4d8;
+        --hover: rgba(24, 24, 27, 0.05);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 320px;
+      margin: 0;
+      padding: 16px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .head {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .mark {
+      width: 40px;
+      height: 40px;
+      flex: none;
+      user-select: none;
+    }
+
+    .identity {
+      min-width: 0;
+      padding-top: 1px;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .version {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--hover);
+      color: var(--faint);
+      font-size: 10px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      white-space: nowrap;
+    }
+
+    .tagline {
+      margin: 3px 0 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .option {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 15px;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      cursor: pointer;
+    }
+
+    .option-text {
+      display: block;
+      min-width: 0;
+    }
+
+    .option-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .option-note {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .switch {
+      position: relative;
+      flex: none;
+      width: 40px;
+      height: 22px;
+      margin-top: 1px;
+    }
+
+    .switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .track {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--track-off);
+      transition: background-color 140ms ease;
+    }
+
+    .thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      display: block;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--thumb);
+      transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .switch input:checked + .track {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .track .thumb {
+      transform: translateX(18px);
+    }
+
+    .switch input:focus-visible + .track {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+
+    .detected-section {
+      margin-top: 12px;
+    }
+
+    .detected-trigger {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 4px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 120ms ease;
+    }
+
+    .detected-trigger:hover {
+      background: var(--hover);
+    }
+
+    .detected-trigger:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 1px;
+    }
+
+    .detected-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      background: var(--hover);
+      color: var(--faint);
+    }
+
+    .detected-count.has-items {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .detected-rule {
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .detected-title {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    .detected-chevron {
+      width: 14px;
+      height: 14px;
+      flex: none;
+      color: var(--muted);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .detected-trigger[aria-expanded="true"] .detected-chevron {
+      transform: rotate(90deg);
+    }
+
+    .detected-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      margin-top: 0;
+      visibility: hidden;
+      transition: grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.2, 1), margin-top 180ms ease, visibility 0s linear 180ms;
+    }
+
+    .detected-panel.open {
+      grid-template-rows: 1fr;
+      margin-top: 8px;
+      visibility: visible;
+      transition: grid-template-rows 180ms cubic-bezier(0.2, 0.8, 0.2, 1), margin-top 180ms ease, visibility 0s;
+    }
+
+    .detected-panel-inner {
+      overflow: hidden;
+    }
+
+    .detected-card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      padding: 4px;
+    }
+
+    .detected-list {
+      max-height: 208px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .detected-list::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .detected-list::-webkit-scrollbar-thumb {
+      background: var(--line-strong);
+      border-radius: 999px;
+    }
+
+    .detected-row {
+      appearance: none;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 120ms ease;
+    }
+
+    .detected-row:hover {
+      background: var(--hover);
+    }
+
+    .detected-row-name {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .detected-row.sending .detected-row-name,
+    .detected-row.sent .detected-row-name {
+      color: var(--accent-text);
+    }
+
+    .detected-row.failed .detected-row-name {
+      color: var(--danger);
+    }
+
+    .detected-row-meta {
+      flex: none;
+      font-size: 11px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .detected-empty {
+      padding: 10px 8px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--faint);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track,
+      .thumb,
+      .detected-chevron,
+      .detected-panel {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="head">
+    <img class="mark" src="icons/icon128.png" width="40" height="40" alt="">
+    <div class="identity">
+      <div class="name-row">
+        <h1>Anchor Downloader</h1>
+        <span class="version" id="version">v0.1.0</span>
+      </div>
+      <p class="tagline">Downloads that keep going.</p>
+    </div>
+  </header>
+
+  <label class="option">
+    <span class="option-text">
+      <span class="option-title">Intercept downloads</span>
+      <span class="option-note">Downloads in this browser go to Anchor.</span>
+    </span>
+    <span class="switch">
+      <input type="checkbox" id="enabledToggle" role="switch" aria-label="Intercept downloads">
+      <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+    </span>
+  </label>
+
+  <section class="detected-section" id="detectedSection">
+    <button
+      type="button"
+      class="detected-trigger"
+      id="detectedTrigger"
+      aria-expanded="false"
+      aria-controls="detectedPanel"
+    >
+      <span class="detected-count is-empty" id="detectedCount">0</span>
+      <span class="detected-rule" aria-hidden="true"></span>
+      <span class="detected-title">Detected videos</span>
+      <span class="detected-rule" aria-hidden="true"></span>
+      <svg class="detected-chevron" id="detectedChevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3.5L10.5 8L6 12.5"></path>
+      </svg>
+    </button>
+
+    <div class="detected-panel" id="detectedPanel" aria-hidden="true">
+      <div class="detected-panel-inner">
+        <div class="detected-card">
+          <div class="detected-list" id="detectedList" role="list"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script src="popup.js" type="module"></script>
+</body>
+</html>

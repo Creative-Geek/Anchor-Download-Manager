@@ -1,0 +1,30 @@
+[package]
+name = "anchor-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+anchor-proto = { path = "../anchor-proto", version = "0.2.4" }
+anchor-core = { path = "../anchor-core", version = "0.2.4" }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+thiserror = { workspace = true }
+sha2 = { workspace = true }
+url = { workspace = true }
+# Free space on the destination volume for `check_target` (ADR-0018): the host answers it
+# because the host owns the job table and the destination rules.
+fs4 = { workspace = true }
+
+[dev-dependencies]
+anchor-testkit = { path = "../anchor-testkit", version = "0.2.4" }
+
+tempfile = { workspace = true }

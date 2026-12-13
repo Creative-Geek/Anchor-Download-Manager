@@ -1,0 +1,55 @@
+[package]
+name = "anchor-core"
+description = "Download engine for Anchor Downloader. No UI dependencies."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+failpoints = ["dep:fail", "fail/failpoints"]
+
+[dependencies]
+bytes.workspace = true
+fail = { workspace = true, optional = true }
+futures-util.workspace = true
+# The legacy client's `HttpInfo` extension carries the local socket address, which the
+# transfer telemetry logs so a reused keep-alive socket is visible in the host log (ADR-0096).
+hyper-util = { workspace = true, features = ["client-legacy"] }
+mime_guess.workspace = true
+percent-encoding.workspace = true
+reqwest.workspace = true
+# Bundled SQLite (plan 3.4): no system dependency to install. Unpublished crate, MIT.
+rusqlite.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+# `sync` for the actor channels and `watch`, `time` for checkpoint intervals.
+tokio = { workspace = true, features = [
+    "fs",
+    "io-util",
+    "rt",
+    "sync",
+    "time",
+    "macros",
+] }
+unicode-normalization.workspace = true
+url.workspace = true
+sha2.workspace = true
+serde_json.workspace = true
+
+# The sparse flag on a part file (ADR-0097). Unix gets holes from `ftruncate`; only Windows
+# needs a call.
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true
+
+[dev-dependencies]
+anchor-testkit = { path = "../anchor-testkit", version = "0.2.4" }
+fs4.workspace = true
+proptest.workspace = true
+rusqlite.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util", "net", "io-util"] }

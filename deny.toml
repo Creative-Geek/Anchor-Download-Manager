@@ -1,0 +1,33 @@
+# Dependencies stay permissive while the workspace itself is GPL-3.0-or-later (ADR-0148).
+[graph]
+all-features = true
+
+[licenses]
+# Workspace crates are unpublished (`publish = false`) and covered by the root
+# GPL-3.0-or-later LICENSE, so they are excluded from the dependency license check.
+# Third-party dependencies are still checked.
+private = { ignore = true }
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+]
+
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[advisories]
+ignore = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+

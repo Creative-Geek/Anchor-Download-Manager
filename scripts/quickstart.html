@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor 0.2.4 beta - Quick start</title>
+<style>
+  @font-face {
+    font-family: "Plex";
+    src: url("assets/plex-sans-var.woff2") format("woff2");
+    font-weight: 100 700;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "Plex Cond";
+    src: url("assets/plex-sans-condensed-600.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+  }
+  @font-face {
+    font-family: "Plex Mono";
+    src: url("assets/plex-mono-400.woff2") format("woff2");
+    font-weight: 400;
+  }
+  @font-face {
+    font-family: "Plex Mono";
+    src: url("assets/plex-mono-500.woff2") format("woff2");
+    font-weight: 500;
+  }
+
+  :root {
+    --ink: #0d1b13;
+    --ink-soft: #26382d;
+    --emerald: #1fa85a;
+    --emerald-bright: #33c368;
+    --emerald-dark: #0d5c35;
+    --mint: #e8f7ee;
+    --mint-deep: #d2f0df;
+    --amber-bg: #fff6e3;
+    --amber-line: #f0c878;
+    --paper: #fbfdfb;
+    --band: #f3faf6;
+    --muted: #5d6f63;
+    --line: #dbe7df;
+    --mono: "Plex Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: "Plex", "Segoe UI", Tahoma, sans-serif;
+    --cond: "Plex Cond", "Plex", "Segoe UI", sans-serif;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  p { margin: 0 0 10px; }
+  strong { font-weight: 650; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.88em;
+    background: #eef5f0;
+    border: 1px solid #e0ece4;
+    border-radius: 4px;
+    padding: 1px 5px;
+    overflow-wrap: anywhere;
+  }
+  a { color: var(--emerald-dark); }
+  .container { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+
+  .site-head {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(251, 253, 251, 0.94);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+  }
+  .head-inner {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    min-height: 66px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--ink);
+    flex: 0 0 auto;
+  }
+  .brand img { width: 28px; height: 28px; }
+  .brand-name {
+    font-family: var(--cond);
+    font-size: 19px;
+    letter-spacing: 0.16em;
+    font-weight: 600;
+  }
+  .site-nav {
+    display: flex;
+    gap: 22px;
+    margin-left: 10px;
+  }
+  .site-nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .site-nav a:hover { color: var(--emerald-dark); }
+  .version {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--emerald-dark);
+    border: 1px solid var(--mint-deep);
+    background: var(--mint);
+    border-radius: 99px;
+    padding: 5px 11px;
+    white-space: nowrap;
+  }
+
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: #08150d;
+    color: #f2fbf5;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 84% 18%, rgba(51, 195, 104, 0.20), transparent 38%),
+      radial-gradient(circle at 4% 90%, rgba(31, 168, 90, 0.12), transparent 42%),
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: auto, auto, 42px 42px, 42px 42px;
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.02fr 1fr;
+    gap: 52px;
+    align-items: center;
+    padding: 74px 0 68px;
+  }
+  .hero-copy, .hero-shot { min-width: 0; }
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #7fd9a4;
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-family: var(--cond);
+    font-size: clamp(46px, 5.6vw, 74px);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    margin: 0 0 18px;
+    color: #f7fff9;
+  }
+  .deck {
+    max-width: 540px;
+    font-size: 19px;
+    line-height: 1.45;
+    color: #b9d8c4;
+    margin: 0 0 28px;
+  }
+  .hero-shot {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: 0 26px 60px rgba(0,0,0,0.38);
+    transform: translateY(4px);
+  }
+  .hero-shot img { display: block; width: 100%; max-width: 100%; height: auto; }
+  .warning {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--amber-bg);
+    color: #4b3205;
+    border: 1px solid var(--amber-line);
+    border-left: 5px solid #e4a72b;
+    border-radius: 9px;
+    padding: 15px 17px;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .warning-icon {
+    flex: 0 0 auto;
+    width: 27px;
+    height: 27px;
+    border-radius: 99px;
+    background: #e4a72b;
+    color: #3b2602;
+    font-family: var(--cond);
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+  .warning strong { color: #6b4708; }
+
+  .band { padding: 66px 0; background: var(--paper); scroll-margin-top: 84px; }
+  .band.alt { background: var(--band); }
+  .section-head {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    margin-bottom: 28px;
+  }
+  .section-head > div:last-child { min-width: 0; }
+  .section-no {
+    font-family: var(--cond);
+    font-size: 54px;
+    line-height: 0.85;
+    color: var(--emerald);
+    min-width: 76px;
+    letter-spacing: -0.03em;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-family: var(--cond);
+    font-size: clamp(32px, 4vw, 46px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin: 0;
+    font-weight: 600;
+  }
+  h3 {
+    font-family: var(--cond);
+    font-size: 21px;
+    line-height: 1.15;
+    margin: 0 0 12px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+  .setup-flow { max-width: 780px; }
+  .main-col, .side-col { min-width: 0; }
+
+  .step-block { margin-bottom: 36px; }
+  .step-seal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 99px;
+    background: var(--emerald);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    flex: 0 0 auto;
+  }
+  .steps { list-style: none; padding: 0; margin: 0; counter-reset: step; }
+  .steps li {
+    position: relative;
+    padding-left: 38px;
+    margin-bottom: 14px;
+    color: var(--ink-soft);
+  }
+  .steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 25px;
+    height: 25px;
+    border-radius: 99px;
+    border: 1px solid var(--mint-deep);
+    background: #fff;
+    color: var(--emerald-dark);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lead { color: var(--muted); margin: -4px 0 16px 38px; }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 19px 20px;
+    margin-bottom: 16px;
+  }
+  .card-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--emerald-dark);
+    margin: 0 0 8px;
+  }
+  .info-card { background: var(--mint); border-color: var(--mint-deep); }
+  .tip-card { background: #fff; border-color: #d6ecdf; }
+  .smart-card { background: #fffdf8; border-color: #f0e2c8; }
+  .uninstall-card { background: var(--mint); border-color: var(--mint-deep); }
+  .checklist, .limits-card ul { list-style: none; padding: 0; margin: 0; }
+  .checklist li, .limits-card li {
+    position: relative;
+    padding-left: 22px;
+    margin-bottom: 6px;
+    color: var(--ink-soft);
+  }
+  .checklist li::before { content: "✓"; position: absolute; left: 0; color: var(--emerald); font-weight: 700; }
+  .limits-card li::before { content: "—"; position: absolute; left: 0; color: var(--muted); }
+  .smart-flow { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-family: var(--mono); font-size: 12px; color: #715322; flex-wrap: wrap; }
+  .smart-flow span { background: #fff; border: 1px solid #e6d4b0; border-radius: 5px; padding: 4px 8px; }
+  .smart-flow .arrow { border: 0; background: transparent; padding: 0; color: #b08434; }
+
+  .path-box {
+    background: #fff;
+    border: 1px solid var(--emerald-bright);
+    box-shadow: 0 0 0 4px rgba(51, 195, 104, 0.10);
+    border-radius: 12px;
+    padding: 17px 18px;
+    margin: 16px 0 20px;
+  }
+  .steps .path-box { margin: 12px 0 4px; }
+  .path-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 9px;
+  }
+  .path-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--emerald-dark);
+  }
+  .path-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--emerald-dark);
+    background: var(--mint);
+    border: 1px solid var(--mint-deep);
+    border-radius: 99px;
+    padding: 2px 8px;
+    white-space: nowrap;
+  }
+  .path {
+    display: block;
+    background: #f7fbf8;
+    border: 1px solid #d9ece1;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
+    word-break: break-all;
+    user-select: all;
+    cursor: pointer;
+  }
+  .path-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  .copy {
+    appearance: none;
+    border: 0;
+    border-radius: 7px;
+    background: var(--emerald);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 650;
+    padding: 9px 14px;
+    cursor: pointer;
+  }
+  .copy:hover { background: #18924e; }
+  .copy:active { transform: translateY(1px); }
+  .copy:disabled { background: #b9c9bf; cursor: default; }
+  .copy:disabled:hover { background: #b9c9bf; }
+  .hint { font-size: 13px; color: var(--muted); }
+
+  .shots {
+    display: grid;
+    grid-template-columns: 1.18fr 1fr;
+    gap: 24px;
+    align-items: start;
+    margin-bottom: 28px;
+  }
+  .shot { margin: 0; min-width: 0; }
+  .shot-frame {
+    position: relative;
+    background: #eef4f0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .shot-frame img { display: block; width: 100%; max-width: 100%; height: auto; }
+  .pin {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 99px;
+    background: var(--emerald);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.24);
+  }
+  .pin-1 { left: 68%; top: 19%; }
+  .pin-2 { left: 68%; top: 42%; }
+  .pin-3 { left: 71%; top: 87%; }
+  .caption { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+  .caption strong { color: var(--ink); }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 8px 0 24px;
+  }
+  .mini-card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 17px 18px;
+  }
+  .mini-card h4 {
+    font-family: var(--cond);
+    font-size: 17px;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+  .mini-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  .note {
+    background: var(--mint);
+    border-left: 4px solid var(--emerald);
+    border-radius: 7px;
+    padding: 13px 15px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-bottom: 24px;
+  }
+
+  .trouble { border-bottom: 1px solid var(--line); padding: 16px 0; display: flex; gap: 13px; }
+  .trouble:first-child { padding-top: 0; }
+  .trouble:last-child { border-bottom: 0; }
+  .trouble-no {
+    flex: 0 0 auto;
+    width: 25px;
+    height: 25px;
+    border-radius: 99px;
+    background: var(--mint);
+    color: var(--emerald-dark);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+  }
+  .trouble strong { display: block; margin-bottom: 3px; }
+  .trouble p { margin: 0; color: var(--muted); font-size: 14px; }
+  .log-card code { display: inline-block; margin: 3px 0 9px; }
+  .log-card p { margin: 0; font-size: 14px; color: var(--muted); }
+  .uninstall-card p { margin: 0 0 9px; color: var(--ink-soft); }
+  .uninstall-card p:last-child { margin-bottom: 0; }
+
+  .feedback {
+    margin-top: 26px;
+    border-radius: 11px;
+    background: #0d1b13;
+    color: #d9f4e2;
+    padding: 20px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .feedback strong { color: #fff; }
+  .feedback .mono { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: #8fe1ad; white-space: nowrap; }
+
+  .site-foot {
+    border-top: 1px solid var(--line);
+    padding: 24px 0 38px;
+    background: var(--paper);
+  }
+  .foot-inner {
+    display: flex;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: #83968a;
+  }
+  .foot-inner a { color: var(--emerald-dark); text-decoration: none; }
+
+  @media (max-width: 900px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 34px; padding: 52px 0 48px; }
+    .deck { max-width: 640px; }
+    .layout { grid-template-columns: 1fr; gap: 10px; }
+    .shots { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    .site-nav { display: none; }
+    .band { padding: 50px 0; }
+  }
+  @media (max-width: 560px) {
+    .container { width: calc(100% - 28px); }
+    h1 { font-size: 46px; }
+    .warning { font-size: 14px; }
+    .section-no { font-size: 40px; min-width: 56px; }
+    .section-head { gap: 12px; }
+    .feedback { display: block; }
+    .feedback .mono { display: block; margin-top: 8px; }
+    .hero-shot { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="container head-inner">
+    <a class="brand" href="#top">
+      <img src="assets/anchor-mark.svg" alt="">
+      <span class="brand-name">ANCHOR</span>
+    </a>
+    <nav class="site-nav">
+      <a href="#setup">Setup</a>
+      <a href="#first-download">First download</a>
+      <a href="#recovery">Recovery</a>
+    </nav>
+    <span class="version">0.2.4 BETA</span>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Quick start · Windows 10 and 11</p>
+        <h1>Downloads<br>that keep going.</h1>
+        <p class="deck">Install the app, connect your browser, and make the first download.</p>
+        <div class="warning">
+          <div class="warning-icon">!</div>
+          <div><strong>Before you install: turn off any other download manager extension.</strong><br>
+          Two download managers cannot own the same download.</div>
+        </div>
+      </div>
+      <div class="hero-shot">
+        <img src="assets/13-hero-live.webp" alt="Anchor's main window with downloads in progress">
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="setup">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-no">01</div>
+        <div>
+          <p class="kicker">Setup</p>
+          <h2>Install Anchor and the browser extension</h2>
+        </div>
+      </div>
+
+      <div class="setup-flow">
+        <div class="step-block">
+          <h3><span class="step-seal">1</span> Install the app</h3>
+          <ol class="steps">
+            <li>Run the setup file.</li>
+            <li>On the SmartScreen warning, click <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+            <li>Accept the agreement and finish; Anchor should open.</li>
+            <li>Wait for <strong>Host: connected</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="step-block">
+          <h3><span class="step-seal">2</span> Add the browser extension</h3>
+          <ol class="steps">
+            <li>Open <code>chrome://extensions</code>. In Edge, open <code>edge://extensions</code>.</li>
+            <li>Turn on <strong>Developer mode</strong>.</li>
+            <li>Copy this path.
+              <div class="path-box">
+                <div class="path-head">
+                  <span class="path-label">Extension folder</span>
+                </div>
+                <code class="path" id="extension-path">__ANCHOR_EXTENSION_PATH__</code>
+                <div class="path-actions">
+                  <button class="copy" id="copy-path" type="button">Copy path</button>
+                </div>
+              </div>
+            </li>
+            <li>Click <strong>Load unpacked</strong>, paste the path into the folder picker, then click <strong>Select Folder</strong>.</li>
+            <li>Pin the Anchor icon.</li>
+          </ol>
+          <p>Firefox: open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and choose <code>manifest.json</code> in the <code>firefox-extension</code> folder beside the one above. Firefox keeps it only until a restart.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="first-download">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-no">02</div>
+        <div>
+          <p class="kicker">First run</p>
+          <h2>Make the first download</h2>
+        </div>
+      </div>
+
+      <div class="shots">
+        <figure class="shot">
+          <div class="shot-frame">
+            <img src="assets/11-download-begin.webp" alt="Anchor's Download File Info window">
+            <span class="pin pin-1">1</span>
+            <span class="pin pin-2">2</span>
+            <span class="pin pin-3">3</span>
+          </div>
+          <figcaption class="caption"><strong>1</strong> Check the file name. <strong>2</strong> Choose the folder. <strong>3</strong> Press <strong>Start Download</strong>.</figcaption>
+        </figure>
+
+        <figure class="shot">
+          <div class="shot-frame">
+            <img src="assets/12-download-window.webp" alt="Anchor's download progress window">
+          </div>
+          <figcaption class="caption">The progress window opens when a download starts or resumes. Double-click a row for File Properties; Resume reopens this window.</figcaption>
+        </figure>
+      </div>
+
+      <div class="cards">
+        <div class="mini-card">
+          <h4>Pause and resume</h4>
+          <p>Pause keeps the bytes. Resume continues from the same point, even after a restart.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Where files go</h4>
+          <p>Defaults to your Downloads folder. Change it in Settings or per download.</p>
+        </div>
+        <div class="mini-card">
+          <h4>Add a link directly</h4>
+          <p><strong>File → Add URL…</strong> (Ctrl+N).</p>
+        </div>
+      </div>
+
+      <p class="note"><strong>Connecting…</strong> is normal while the server answers.</p>
+    </div>
+  </section>
+
+  <section class="band" id="recovery">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-no">03</div>
+        <div>
+          <p class="kicker">Recovery</p>
+          <h2>If something goes wrong</h2>
+        </div>
+      </div>
+
+      <div class="layout">
+        <div class="main-col">
+          <div class="trouble">
+            <span class="trouble-no">1</span>
+            <div><strong>Downloads still open in Chrome or another download manager.</strong>
+            <p>Disable any conflicting extension, restart the browser, and check that Anchor's is on.</p></div>
+          </div>
+          <div class="trouble">
+            <span class="trouble-no">2</span>
+            <div><strong>The extension cannot reach Anchor.</strong>
+            <p>Open Anchor, then click <strong>Register</strong> in Settings → General.</p></div>
+          </div>
+          <div class="trouble">
+            <span class="trouble-no">3</span>
+            <div><strong>A download failed or stopped early.</strong>
+            <p>Resume the row. If it asks to start from zero, the server no longer honours the old bytes.</p></div>
+          </div>
+
+          <div class="card log-card">
+            <p class="card-label">Send the logs</p>
+            <code>%LOCALAPPDATA%\anchor\logs</code>
+            <p>Logs are always written. Send this folder after reproducing the problem. URLs are redacted; cookies and headers are not logged.</p>
+          </div>
+        </div>
+
+        <aside class="side-col">
+          <div class="card limits-card">
+            <p class="card-label">Not in this beta</p>
+            <ul>
+              <li>No video or audio grabbing</li>
+              <li>No scheduler or download queues</li>
+              <li>No batch paste or clipboard monitor</li>
+              <li>No proxy settings screen</li>
+              <li>No per-category folders</li>
+            </ul>
+          </div>
+
+          <div class="card uninstall-card">
+            <p class="card-label">Uninstall</p>
+            <p>First remove <strong>Anchor Integration</strong> from the browser; the uninstaller deletes its folder.</p>
+            <p>Then open <strong>Windows Settings → Apps → Anchor → Uninstall</strong>. The first question uninstalls; the second asks whether to keep settings and history — <strong>Yes</strong> keeps them. Downloads always stay.</p>
+          </div>
+        </aside>
+      </div>
+
+      <div class="feedback">
+        <span><strong>Something blocked a download?</strong><br>
+        Tell us through the project's issue tracker.</span>
+        <span class="mono">ANCHOR 0.2.4</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="container foot-inner">
+    <span>Anchor 0.2.4 beta · Windows 10 and 11 x64 · Chrome, Brave, Helium, Edge</span>
+    <span><a href="#top">Back to top</a> · Keep this guide; it is also in the Start Menu under Anchor Quick Start.</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const pathElement = document.getElementById('extension-path');
+  const copyButton = document.getElementById('copy-path');
+
+  function extensionPath() {
+    const here = decodeURIComponent(window.location.pathname);
+    let dir = here.substring(0, here.lastIndexOf('/'));
+    if (dir.endsWith('/guide')) {
+      dir = dir.substring(0, dir.length - 6);
+    }
+    const raw = dir + '/anchor-extension';
+    const computed = raw.replace(/^\/([A-Za-z]:)/, '$1').replace(/\//g, '\\');
+    return /^[A-Za-z]:\\/.test(computed) ? computed : '';
+  }
+
+  // The installer replaces this placeholder with the real folder path, so a custom install
+  // location is correct. The location-based fallback is only for a local preview; no
+  // %LOCALAPPDATA% guess is ever shown.
+  const declared = pathElement.textContent.trim();
+  const path = declared && declared !== '__ANCHOR_EXTENSION_PATH__'
+    ? declared
+    : extensionPath();
+
+  if (path) {
+    pathElement.textContent = path;
+    pathElement.title = 'Click to select the whole path';
+  } else {
+    pathElement.textContent = 'The installer sets this path.';
+    copyButton.disabled = true;
+    copyButton.title = 'Available after Anchor is installed.';
+  }
+
+  pathElement.addEventListener('click', function () {
+    const range = document.createRange();
+    range.selectNodeContents(pathElement);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+
+  copyButton.addEventListener('click', function () {
+    if (!path) {
+      return;
+    }
+    // `execCommand` is synchronous and works on a file:// page from a click; the Clipboard API
+    // can stay pending on a permission prompt, which would leave the button saying "Copy path".
+    const area = document.createElement('textarea');
+    area.value = path;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try {
+      document.execCommand('copy');
+    } catch (error) {
+      // The path is selected below as the fallback.
+    }
+    area.remove();
+
+    const range = document.createRange();
+    range.selectNodeContents(pathElement);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+
+    copyButton.textContent = 'Copied';
+    setTimeout(function () { copyButton.textContent = 'Copy path'; }, 1600);
+  });
+})();
+</script>
+
+</body>
+</html>

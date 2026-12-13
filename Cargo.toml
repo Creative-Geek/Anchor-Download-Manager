@@ -1,0 +1,81 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/anchor-testkit",
+    "crates/anchor-core",
+    "crates/anchor-cli",
+    "crates/anchor-proto",
+    "crates/anchor-host",
+]
+
+[workspace.package]
+version = "0.2.4"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "GPL-3.0-or-later"
+# The workspace is GPL-3.0-or-later (ADR-0148). Dependencies stay permissive; deny.toml
+# checks them.
+
+[workspace.dependencies]
+bytes = "1"
+futures-util = { version = "0.3", default-features = false }
+http-body-util = "0.1"
+hyper = { version = "1", default-features = false, features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+sha2 = "0.10"
+
+# HTTP client for the engine. rustls keeps TLS off the system OpenSSL (MIT/Apache-2.0,
+# both allowed by deny.toml). `rustls-tls-native-roots` trusts the OS certificate store
+# (Windows Root store), so private CAs installed there are honoured. No compression
+# features: we must receive exactly the bytes on the wire.
+reqwest = { version = "0.12", default-features = false, features = [
+    "rustls-tls-native-roots",
+    "stream",
+    "charset",
+] }
+
+mime_guess = "2"
+percent-encoding = "2"
+unicode-normalization = "0.1"
+url = "2"
+
+# Available space on the destination volume for the add/resume preflight (ADR-0018).
+# MIT OR Apache-2.0 (allowed by deny.toml), and it solves the cross-platform problem once:
+# one safe API over `statvfs`/`statfs` (rustix) on Unix and `GetDiskFreeSpaceExW`
+# (windows-sys 0.61, already built here) on Windows, with no `unsafe` and no `cfg` in our code.
+fs4 = "1"
+
+# The one Windows call a sparse part file needs (ADR-0097): DeviceIoControl with
+# FSCTL_SET_SPARSE, behind a scoped `#[allow(unsafe_code)]` with a SAFETY comment and a test
+# (the policy recorded in [workspace.lints.rust]). Already in the tree through fs4.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_IO",
+    "Win32_System_Ioctl",
+] }
+
+# dev-only
+tempfile = "3"
+proptest = "1"
+rusqlite = { version = "0.41", features = ["bundled"] }
+
+# Deterministic crash points for the engine. Optional: only compiled when the
+# `failpoints` feature is on, so a release build cannot arm one.
+fail = "0.5"
+
+[workspace.lints.rust]
+# `deny`, not `forbid`: platform code that cannot be written safely may carry a scoped
+# `#[allow(unsafe_code)]` with a SAFETY comment and a test - the policy in AGENTS.md.
+# Everything else stays unsafe-free.
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"

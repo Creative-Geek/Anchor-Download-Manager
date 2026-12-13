@@ -1,0 +1,14 @@
+# The compiler this repository builds with, locally and in CI.
+#
+# CI installs whichever `stable` is current (.github/workflows/ci.yml), but
+# rustup resolves this file first, so this is the toolchain that actually
+# compiles. Pinning it here is what keeps a plain `cargo clippy` on a dev
+# machine honest against what CI runs.
+#
+# Bump it deliberately, in its own commit, together with whatever the new
+# compiler asks for. First pin, 2026-10-17: CI's stable had moved to 1.99.1
+# while dev machines sat on 1.93.0, and that drift is how 29 `f32_fallback`
+# errors (rust-lang/rust#154024) reached CI with every local check green.
+[toolchain]
+channel = "1.99.1"
+components = ["rustfmt", "clippy"]
