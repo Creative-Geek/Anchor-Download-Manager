@@ -788,9 +788,10 @@ by the Native Messaging bridge, not by the GUI.
 - **Notes**: `file_name` and `dest_dir` are optional prefill hints from the browser. `headers` and
   `cookies` must be forwarded unchanged to `probe` / `add_job`; they are never logged.
   `origin_page` is the page the capture came from; it must be forwarded to `add_job` unchanged so
-  the download can reopen it later. `extension_version` is the version the extension reported
-  with the handoff; `extension_ok` is false when the host judged it older than itself. The app
-  uses the pair to offer the extension reload instructions once per session (ADR-0151).
+  the download can reopen it later. `extension_version` is the product version the extension
+  reported, for logs. `extension_api` is the handoff contract it implements (missing means
+  contract 1); `extension_ok` is false when the host judged that contract too old. The app uses
+  the pair to offer the extension reload instructions once per session (ADR-0151, ADR-0162).
 
 ### 2.14 `shutdown` (ADR-0023)
 
@@ -879,6 +880,8 @@ Maximum Message Size: 1,048,576 bytes (1 MB, enforced by Chrome).
   "v": 1,
   "id": "nm-add-1",
   "type": "add_download",
+  "ext_version": "0.2.4",
+  "ext_api": 1,
   "url": "https://example.com/file.iso",
   "final_url": "https://cdn.example.com/file.iso",
   "referrer": "https://example.com/download.html",

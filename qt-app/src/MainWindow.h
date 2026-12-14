@@ -87,6 +87,7 @@ private slots:
     void removeSelected();
     void refreshSelectedAddress();
     void checkForUpdates();
+    void exportLogs();
     void onUpdateAvailable(const UpdateManifest &manifest, bool required, bool manual);
     void onUpdateCheckFailed(const QString &message);
     void onUpToDate();
@@ -167,6 +168,12 @@ private:
                                             std::optional<qint64> prefillSize,
                                             const QString &policy)>;
     bool handleDuplicateUrl(const QString &url, const QString &finalUrl, const DuplicateAdd &onAdd);
+    /// P-29: a capture for a URL whose Add dialog is still open asks the numbered-copy question
+    /// over that dialog instead of opening a second one silently. Returns true when it handled the
+    /// prompt (including Skip).
+    bool handleDuplicateOpenDialog(const DownloadPrompt &prompt);
+    void showPromptAddDialog(const DownloadPrompt &prompt, const QString &fileName,
+                             const QString &destDir, const QString &policy);
     void showDownloadFileInfo(const QString &url, const QJsonObject &headers,
                               const QString &cookies, const QString &fileName,
                               const QString &destDir, const QString &originPage = {},
@@ -181,8 +188,7 @@ private:
                               std::optional<QString> priorPostContentType = std::nullopt);
     /// Applies an add dialog's outcome once it has closed, then lets it go. Called from the
     /// dialog's `finished` signal, so a burst of dialogs can be open at the same time (P-23).
-    void handleAddDialogFinished(DownloadFileInfoDialog *dialog, int result);
-    /// Closes every open File Info dialog silently on Exit or session teardown, since none holds
+    void handleAddDialogFinished(DownloadFileInfoDialog *dialog, int result);    /// Closes every open File Info dialog silently on Exit or session teardown, since none holds
     /// committed transfer state on disk.
     void closeAllAddDialogs();
     void showCompletedDownload(const QString &jobId, const QString &filePath);

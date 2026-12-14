@@ -158,8 +158,23 @@ QPalette paletteFor(bool dark)
 
 void applyMode(Mode mode)
 {
-    const bool dark = mode == Mode::Dark
-        || (mode == Mode::System && systemIsDark());
+    static bool applying = false;
+    if (applying) {
+        return;
+    }
+    applying = true;
+
+#if defined(Q_OS_WIN)
+    // System hands the scheme back to the desktop; an explicit Light/Dark is a client-side
+    // override. Without the reset, switching from Dark back to System would keep the old hint
+    // for the life of the process.
+    QGuiApplication::styleHints()->setColorScheme(
+        mode == Mode::System ? Qt::ColorScheme::Unknown
+      : mode == Mode::Dark   ? Qt::ColorScheme::Dark
+                             : Qt::ColorScheme::Light);
+#endif
+
+    const bool dark = isDark(mode, systemIsDark());
 
 #if defined(Q_OS_MACOS)
     // macOS paints through the native platform theme, so the choice is applied to the system's own
@@ -170,13 +185,41 @@ void applyMode(Mode mode)
                          : mode == Mode::Light ? MacAppearance::Kind::Light
                                                : MacAppearance::Kind::System);
 #elif defined(Q_OS_WIN)
-    // The Windows 11 style paints from this hint; its palette is the native one.
-    QGuiApplication::styleHints()->setColorScheme(dark ? Qt::ColorScheme::Dark
-                                                       : Qt::ColorScheme::Light);
+    // The hint set above is what the Windows 11 style paints from. System already handed it back
+    // to the desktop; setting it again from `dark` here would pin the current value and stop the
+    // app from following a later desktop change.
 #else
     // Fusion keeps the palette it was constructed with; install the chosen one explicitly.
     QApplication::setPalette(paletteFor(dark));
 #endif
+
+    applying = false;
+}
+
+bool isDark(Mode mode, bool systemDark)
+{
+    return mode == Mode::Dark || (mode == Mode::System && systemDark);
+}
+
+void installSystemWatcher()
+{
+    static bool installed = false;
+    if (installed) {
+        return;
+    }
+    installed = true;
+    // Queued: the slot runs after the call that changed the scheme has finished, so the guard in
+    // applyMode is clear and the accent can be re-applied against the settled palette.
+    QObject::connect(
+        QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged, qApp,
+        [](Qt::ColorScheme) {
+            if (mode() != Mode::System) {
+                return;
+            }
+            applyMode(Mode::System);
+            applyBrandAccent();
+        },
+        Qt::QueuedConnection);
 }
 
 void applyMode()

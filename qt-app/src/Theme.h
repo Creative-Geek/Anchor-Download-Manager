@@ -31,6 +31,13 @@ void applyMode(Mode mode);
 /// Applies the saved mode; called once at startup, before the first window is created.
 void applyMode();
 
+/// Re-applies the theme when the desktop's colour scheme changes while the choice is System.
+/// Call once at startup; the watcher lives for the application.
+void installSystemWatcher();
+
+/// Whether a choice resolves to dark, given the desktop's own scheme. Pure, for tests.
+bool isDark(Mode mode, bool systemDark);
+
 /// The light or dark application palette. The accent roles are added by `applyBrandAccent`
 /// afterwards, so a caller that installs the palette must apply the accent too.
 QPalette paletteFor(bool dark);

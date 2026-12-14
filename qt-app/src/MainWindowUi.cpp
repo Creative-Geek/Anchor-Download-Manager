@@ -96,6 +96,7 @@ void MainWindow::createMenus()
 
     QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
     helpMenu->addAction(tr("Check for &updates..."), this, &MainWindow::checkForUpdates);
+    helpMenu->addAction(tr("Export &logs..."), this, &MainWindow::exportLogs);
     helpMenu->addSeparator();
     helpMenu->addAction(tr("&About Anchor"), this, &MainWindow::onAbout);
 

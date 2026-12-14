@@ -64,6 +64,10 @@ public:
     QString outcomeFilePath() const { return m_outcomeFilePath; }
     /// The capture URL, for the provisional job a just-added download window starts from.
     QString url() const { return m_url; }
+    QString finalUrl() const { return m_finalUrl; }
+    /// The live fields as edited in the dialog, for the duplicate-while-open check (P-29).
+    QString currentDestDir() const { return m_destDir; }
+    QString currentFileName() const { return m_fileName; }
     /// The target the accepted add used, so the caller can open its download window before the
     /// first job poll lands.
     QString pendingDestDir() const { return m_pendingDestDir; }
@@ -126,8 +130,6 @@ private:
     /// one stored default download folder. The guards —
     /// unticked box, no folder, an incomplete settings reply — are `AddFlow::rememberedPathUpdate`.
     void rememberGeneralPathOnHost();
-    QString currentDestDir() const { return m_destDir; }
-    QString currentFileName() const { return m_fileName; }
     QString baseDownloadDir() const;
     QString categoryDir(int index) const;
     /// Creates the job the moment the dialog opens (the option is on): its first request is the

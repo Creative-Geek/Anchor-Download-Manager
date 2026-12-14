@@ -26,8 +26,10 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QProcess>
 #include <QProgressDialog>
+#include <QPushButton>
 #include <QScreen>
 #include <QSettings>
 #include <QStatusBar>
@@ -509,6 +511,12 @@ void MainWindow::onPromptReceived(const DownloadPrompt &prompt)
         return;
     }
 
+    // P-29: a capture for the URL an Add dialog is already showing asks the numbered-copy
+    // question over that dialog; it must not silently replace or duplicate it.
+    if (handleDuplicateOpenDialog(prompt)) {
+        return;
+    }
+
     // Check existing download records before opening the File Info dialog. A matching entry shows
     // the duplicate prompt directly; numbered or overwrite choices continue into the File Info
     // dialog.
@@ -525,10 +533,78 @@ void MainWindow::onPromptReceived(const DownloadPrompt &prompt)
         return;
     }
 
-    showDownloadFileInfo(prompt.url, prompt.headers, prompt.cookies, prompt.fileName,
-                         prompt.destDir, prompt.originPage, true, prompt.finalUrl, prompt.size,
-                         {}, prompt.segmentUrls, prompt.segmentDurations, prompt.postData,
-                         prompt.postContentType, prompt.priorPostData, prompt.priorPostContentType);
+    showPromptAddDialog(prompt, prompt.fileName, prompt.destDir, {});
+}
+
+void MainWindow::showPromptAddDialog(const DownloadPrompt &prompt, const QString &fileName,
+                                     const QString &destDir, const QString &policy)
+{
+    showDownloadFileInfo(prompt.url, prompt.headers, prompt.cookies, fileName, destDir,
+                         prompt.originPage, true, prompt.finalUrl, prompt.size, policy,
+                         prompt.segmentUrls, prompt.segmentDurations, prompt.postData,
+                         prompt.postContentType, prompt.priorPostData,
+                         prompt.priorPostContentType);
+}
+
+bool MainWindow::handleDuplicateOpenDialog(const DownloadPrompt &prompt)
+{
+    DownloadFileInfoDialog *open = nullptr;
+    const QString address = JobSummary::handoffAddress(prompt.url, prompt.finalUrl);
+    for (DownloadFileInfoDialog *dialog : m_addDialogs) {
+        if (dialog && JobSummary::handoffAddress(dialog->url(), dialog->finalUrl()) == address) {
+            open = dialog;
+        }
+    }
+    if (!open) {
+        return false;
+    }
+
+    const QString baseDir =
+        open->currentDestDir().isEmpty() ? prompt.destDir : open->currentDestDir();
+    const QString baseName =
+        open->currentFileName().isEmpty() ? prompt.fileName : open->currentFileName();
+
+    QPointer<DownloadFileInfoDialog> guard(open);
+    m_client->checkTarget(baseDir, baseName,
+                          [this, prompt, guard, baseDir, baseName](const TargetCheck &check,
+                                                                   const QString &error) {
+        DownloadFileInfoDialog *parent = guard.data();
+        if (!parent) {
+            return;
+        }
+        if (!error.isEmpty()) {
+            // No authoritative numbered name: let the ordinary dialog ask on Start instead of
+            // inventing a name the publisher may reject.
+            qWarning().noquote() << "duplicate while the add dialog is open: target check failed:"
+                                 << error;
+            showPromptAddDialog(prompt, {}, {}, {});
+            return;
+        }
+
+        const QString numbered = check.suggestedName.isEmpty() ? baseName : check.suggestedName;
+        const QString shown = numbered.isEmpty() ? tr("a numbered copy")
+                                                 : QDir::toNativeSeparators(numbered);
+        QMessageBox box(parent);
+        box.setWindowTitle(tr("Duplicate download link"));
+        box.setIcon(QMessageBox::Question);
+        box.setText(tr("This link is already in an open Add dialog."));
+        box.setInformativeText(
+            tr("Download another copy as %1, or skip the duplicate?").arg(shown));
+        QPushButton *copy = box.addButton(tr("Download a numbered copy"), QMessageBox::AcceptRole);
+        box.addButton(tr("Skip"), QMessageBox::RejectRole);
+        box.setDefaultButton(copy);
+        box.exec();
+        if (box.clickedButton() != copy) {
+            qInfo().noquote() << "duplicate while the add dialog is open: skipped";
+            return;
+        }
+
+        const QString destDir = check.destDir.isEmpty() ? baseDir : check.destDir;
+        qInfo().noquote() << "duplicate while the add dialog is open: adding a numbered copy as"
+                          << numbered;
+        showPromptAddDialog(prompt, numbered, destDir, QStringLiteral("rename"));
+    });
+    return true;
 }
 
 void MainWindow::addUrl()

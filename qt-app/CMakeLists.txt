@@ -72,6 +72,8 @@ set(ANCHOR_QT_SOURCES
     src/JobTableView.h
     src/Log.cpp
     src/Log.h
+    src/LogExport.cpp
+    src/LogExport.h
     src/MainWindow.cpp
     src/MainWindow.h
     src/MainWindowActions.cpp

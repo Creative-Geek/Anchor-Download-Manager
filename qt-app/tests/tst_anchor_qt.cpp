@@ -9,6 +9,7 @@
 #include "JobSummary.h"
 #include "JobTableModel.h"
 #include "Log.h"
+#include "LogExport.h"
 #include "MainWindow.h"
 #include "RateTracker.h"
 #include "Theme.h"
@@ -153,6 +154,53 @@ void TestAnchorQt::themePalettesHaveTheRightLightness()
     QVERIFY(dark.color(QPalette::Window).lightness() < 128);
     QVERIFY(light.color(QPalette::Text).lightness() < light.color(QPalette::Base).lightness());
     QVERIFY(dark.color(QPalette::Text).lightness() > dark.color(QPalette::Base).lightness());
+}
+
+void TestAnchorQt::themeModeResolvesAgainstTheDesktop()
+{
+    // ADR-0163: System follows whatever the desktop reports; Light and Dark ignore it.
+    QVERIFY(!Theme::isDark(Theme::Mode::Light, true));
+    QVERIFY(Theme::isDark(Theme::Mode::Dark, false));
+    QVERIFY(Theme::isDark(Theme::Mode::System, true));
+    QVERIFY(!Theme::isDark(Theme::Mode::System, false));
+}
+
+void TestAnchorQt::logExportArchiveArgumentsKeepTheFolderAndDestination()
+{
+    const QStringList args = LogExport::archiveArguments(
+        QStringLiteral("C:/data/anchor/logs"), QStringLiteral("C:/out/Anchor-logs.zip"));
+    QVERIFY(args.contains(QStringLiteral("-a")));
+    QCOMPARE(args.at(args.indexOf(QStringLiteral("-C")) + 1),
+             QDir::toNativeSeparators(QStringLiteral("C:/data/anchor/logs")));
+    QCOMPARE(args.at(args.indexOf(QStringLiteral("-f")) + 1),
+             QDir::toNativeSeparators(QStringLiteral("C:/out/Anchor-logs.zip")));
+    QCOMPARE(args.last(), QStringLiteral("."));
+}
+
+void TestAnchorQt::logExportWritesOneZip()
+{
+    // The helper shells out to the bsdtar that ships with Windows; a machine without it skips
+    // rather than failing the suite, matching the runtime error the action would show.
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString logs = dir.filePath(QStringLiteral("logs"));
+    QVERIFY(QDir().mkpath(logs));
+    QFile log(QDir(logs).filePath(QStringLiteral("anchor.log")));
+    QVERIFY(log.open(QIODevice::WriteOnly));
+    log.write("redacted line\n");
+    log.close();
+
+    const QString zip = dir.filePath(QStringLiteral("Anchor-logs.zip"));
+    const QString error = LogExport::pack(logs, zip);
+    if (error.contains(QStringLiteral("not available"))
+        || error.contains(QStringLiteral("not found"))) {
+        QSKIP(qPrintable(error));
+    }
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+
+    QFile archive(zip);
+    QVERIFY(archive.open(QIODevice::ReadOnly));
+    QCOMPARE(archive.read(2), QByteArray("PK"));
 }
 
 void TestAnchorQt::jobSummaryFallsBackToCreatedAt()

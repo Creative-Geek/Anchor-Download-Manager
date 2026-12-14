@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           cargo test -p anchor-core --lib
-          cargo test -p anchor-host --test host_ipc --test events
+          cargo test -p anchor-host --test host_ipc --test events --test native_messaging
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Extension tests

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  EXTENSION_API,
   createAddDownloadMessage,
   handleHostResponse,
   createHelloMessage,
@@ -26,6 +27,12 @@ test('creates valid Native Messaging add_download request envelope', () => {
   assert.equal(msg.v, 1);
   assert.equal(msg.id, 'msg-42');
   assert.equal(msg.type, 'add_download');
+  assert.equal(msg.ext_api, EXTENSION_API);
+  assert.equal(
+    EXTENSION_API,
+    1,
+    'the contract moves only for a breaking handoff change; app-only releases leave it',
+  );
   assert.equal(msg.url, 'https://example.com/file.iso');
   assert.equal(msg.final_url, 'https://cdn.example.com/file.iso');
   assert.equal(msg.referrer, 'https://example.com/page.html');

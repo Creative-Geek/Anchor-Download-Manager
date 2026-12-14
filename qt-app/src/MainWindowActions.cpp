@@ -2,20 +2,26 @@
 
 #include "FilePropertiesDialog.h"
 #include "HostClient.h"
+#include "HostPaths.h"
 #include "Icons.h"
 #include "JobTableModel.h"
+#include "Log.h"
+#include "LogExport.h"
 #include "Reveal.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
+#include <QDateTime>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
 #include <QMessageBox>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QTableView>
 #include <QTreeWidget>
@@ -363,4 +369,39 @@ bool MainWindow::confirmRemove(const QVector<JobSummary> &jobs, bool *deleteFile
         *deleteFiles = checkbox && checkbox->isChecked();
     }
     return true;
+}
+
+void MainWindow::exportLogs()
+{
+    const QString logs = Log::logsDir(HostPaths::dataDir());
+    if (!QDir(logs).exists()) {
+        QMessageBox::information(this, tr("Export logs"),
+                                 tr("Anchor has not written any logs yet."));
+        return;
+    }
+
+    const QString stamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmm"));
+    const QString suggested =
+        QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+            .filePath(QStringLiteral("Anchor-logs-%1.zip").arg(stamp));
+    QString path = QFileDialog::getSaveFileName(this, tr("Export logs"), suggested,
+                                                tr("Zip archive (*.zip)"));
+    if (path.isEmpty()) {
+        return;
+    }
+    if (!path.endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".zip");
+    }
+
+    const QString error = LogExport::pack(logs, path);
+    if (!error.isEmpty()) {
+        QMessageBox::warning(this, tr("Export logs"),
+                             tr("Could not write the archive:\n%1").arg(error));
+        return;
+    }
+    QMessageBox::information(
+        this, tr("Export logs"),
+        tr("Saved %1\n\nThe archive contains the redacted logs only. Cookies and request "
+           "headers are never written to them.")
+            .arg(QDir::toNativeSeparators(path)));
 }

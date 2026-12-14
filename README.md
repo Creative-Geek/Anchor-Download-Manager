@@ -73,7 +73,7 @@ manager does not carry a browser of its own.
 
 ## Status
 
-Public beta source, version 0.2.4. The core download flows are built and tested; the Windows
+Public beta source, version 0.2.5. The core download flows are built and tested; the Windows
 app, installer, browser handoff and beta updater are the current focus. 0.2.1 is the first public
 binary; [the website](https://anchor.creativegeek.net/) carries the installer. Linux and macOS
 packaging are not part of the first release.

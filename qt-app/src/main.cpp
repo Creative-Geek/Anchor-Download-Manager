@@ -52,6 +52,9 @@ int main(int argc, char *argv[])
     // Before the first window, so no widget is ever shown in the old colour (Theme.cpp).
     Theme::applyBrandAccent();
 
+    // Follow a desktop light/dark change while the choice is System (ADR-0163).
+    Theme::installSystemWatcher();
+
     QApplication::setApplicationName(QStringLiteral("Anchor"));
     QApplication::setOrganizationName(QStringLiteral("Anchor"));
     // From CMake, which reads the Cargo workspace version (ADR-0147); the installer and the

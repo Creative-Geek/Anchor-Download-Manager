@@ -17,22 +17,16 @@ use crate::{ConnectedClient, HostConfig, HostError, redact_url};
 /// The deterministic 32-character extension ID for Chrome/Brave.
 pub const PINNED_EXTENSION_ID: &str = "nnjfbcoggopecnmegalcbomeaoahcfag";
 
-/// The extension version this host expects. The app and extension ship together; an older loaded
-/// extension is reported to the app (which offers a reload) rather than silently half-working.
-pub const MIN_EXTENSION_VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The handoff contract this host accepts. It is not the product version: an app-only release
+/// leaves it alone, so an extension loaded from the previous app build is not reported as old.
+/// Bump it with `EXTENSION_API` in the extension only when the handoff contract breaks.
+pub const MIN_EXTENSION_API: u64 = 1;
 
-fn version_at_least(version: &str, minimum: &str) -> bool {
-    fn parse(text: &str) -> Option<[u32; 3]> {
-        let mut parts = text.trim().split('.');
-        let major = parts.next()?.parse().ok()?;
-        let minor = parts.next()?.parse().ok()?;
-        let patch = parts.next()?.parse().ok()?;
-        Some([major, minor, patch])
-    }
-    match (parse(version), parse(minimum)) {
-        (Some(version), Some(minimum)) => version >= minimum,
-        _ => false,
-    }
+/// Whether a handoff's contract version is new enough. A missing field means the first contract
+/// (the field postdates the extension already loaded in people's browsers); a newer contract is
+/// accepted because its fields are additive and an older host ignores them.
+fn extension_api_ok(api: Option<u64>) -> bool {
+    api.unwrap_or(1) >= MIN_EXTENSION_API
 }
 
 /// Connects to a running daemon and completes the hello handshake. Never spawns a daemon: a
@@ -357,7 +351,7 @@ where
                         "id": id,
                         "type": "hello",
                         "host_version": env!("CARGO_PKG_VERSION"),
-                        "minimum_extension_version": MIN_EXTENSION_VERSION
+                        "minimum_extension_api": MIN_EXTENSION_API
                     });
                     let _ = anchor_proto::write_nm_message(&mut writer, &resp).await;
                 }
@@ -578,11 +572,7 @@ where
                         .and_then(|v| v.as_str())
                         .map(|s| s.trim().to_string())
                         .filter(|s| !s.is_empty()),
-                    extension_ok: msg
-                        .get("ext_version")
-                        .and_then(|v| v.as_str())
-                        .map(|v| version_at_least(v, MIN_EXTENSION_VERSION))
-                        .unwrap_or(false),
+                    extension_ok: extension_api_ok(msg.get("ext_api").and_then(|v| v.as_u64())),
                     file_name: filename,
                     dest_dir,
                     headers: headers_opt,
@@ -970,6 +960,21 @@ mod tests {
         assert_eq!(
             merge_cookie_headers(" A=1 ; B=2 ", " C=3 ; A=9 "),
             "A=1; B=2; C=3"
+        );
+    }
+
+    /// The gate is the handoff contract, not the product version: an extension loaded before the
+    /// field existed (the first public betas) implements the first contract and must keep working
+    /// after an app-only update. Only an explicitly older contract is refused; a newer one is
+    /// additive and an older host ignores its extra fields.
+    #[test]
+    fn the_extension_gate_is_the_handoff_contract() {
+        assert!(extension_api_ok(None), "missing means the first contract");
+        assert!(extension_api_ok(Some(MIN_EXTENSION_API)));
+        assert!(extension_api_ok(Some(MIN_EXTENSION_API + 1)));
+        assert!(
+            !extension_api_ok(Some(0)),
+            "no shipped extension is contract 0"
         );
     }
 

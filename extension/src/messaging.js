@@ -15,8 +15,15 @@ import {
 } from './headers.js';
 
 /**
- * The loaded extension's version, for the host's compatibility warning. The host compares it to
- * its own version; the app then offers the reload instructions once per session.
+ * The handoff contract version, not the product version. It moves only when the host must reject
+ * an older extension (a breaking handoff change). App-only releases leave it alone, so updating
+ * the app does not ask for an extension reload. Keep in step with `MIN_EXTENSION_API` in the host.
+ */
+export const EXTENSION_API = 1;
+
+/**
+ * The loaded extension's product version, for logs and display. Compatibility is `EXTENSION_API`;
+ * the host does not gate on this number.
  *
  * @returns {string}
  */
@@ -87,6 +94,7 @@ export function createAddDownloadMessage(
     id,
     type: 'add_download',
     ext_version: extensionVersion(),
+    ext_api: EXTENSION_API,
     url: item.url,
     final_url: item.finalUrl || item.url,
     referrer: item.referrer || '',

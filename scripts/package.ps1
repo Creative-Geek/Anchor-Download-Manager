@@ -202,6 +202,23 @@ $deployArgs = @(
 & $deployQt @deployArgs
 if ($LASTEXITCODE -ne 0) { throw 'windeployqt failed' }
 
+# The runner image's Qt carries a D3D12 shader compiler and the VC redist installer, and the
+# deployer copies them whenever it finds them. This is a Widgets/QPainter app: it uses neither,
+# and the CRT DLLs are copied below rather than installed by the redistributable. Removing them
+# keeps CI's package the same size as the one tested here (ADR-0161).
+$deployerExtras = @('dxcompiler.dll', 'dxil.dll', 'vc_redist.x64.exe')
+$removedExtras = @()
+foreach ($name in $deployerExtras) {
+    $path = Join-Path $OutDir $name
+    if (Test-Path -LiteralPath $path) {
+        Remove-Item -LiteralPath $path -Force
+        $removedExtras += $name
+    }
+}
+if ($removedExtras.Count -gt 0) {
+    Write-Host ("  removed deployer extras: {0}" -f ($removedExtras -join ', '))
+}
+
 Step 'Deploying the Visual C++ runtime'
 $vcRuntime = Find-VcRuntimeDir
 if (-not $vcRuntime) {

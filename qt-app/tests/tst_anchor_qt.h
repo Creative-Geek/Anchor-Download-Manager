@@ -49,6 +49,9 @@ private slots:
     void completedEntryNeedsItsOwnFileOnDisk();
     void liveSizeOverridesAStalePrefill();
     void themePalettesHaveTheRightLightness();
+    void themeModeResolvesAgainstTheDesktop();
+    void logExportArchiveArgumentsKeepTheFolderAndDestination();
+    void logExportWritesOneZip();
     void duplicateLookupUsesTheResolvedHandoffAddress();
     void modelFiltersAndCategorises();
     void fileTypesChooseGlyphsAndPreserveCategories();
