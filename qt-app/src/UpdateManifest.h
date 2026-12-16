@@ -15,16 +15,25 @@ struct UpdateInstaller {
 };
 
 struct UpdateManifest {
+    enum class Platform { Windows, Linux, Unsupported };
+
     int schema = 0;
     QString channel;
     QString version;
     QString released;
     QString minimumVersion;
+    /// Windows installer (`installer`, kept as the field older Windows clients read). Notes for
+    /// the Linux beta also carry a `linux` package beside it; both are covered by one signature.
     UpdateInstaller installer;
+    UpdateInstaller linuxInstaller;
     QString notes;
     QUrl notesUrl;
     int rollout = 100;
     QStringList yanked;
+
+    static bool validInstaller(const UpdateInstaller &installer);
+    const UpdateInstaller &installerFor(Platform platform) const;
+    static Platform currentPlatform();
 
     /// `0.2.1` style only; a missing or non-numeric component is invalid.
     static bool parseVersion(const QString &text, QVector<int> *parts);

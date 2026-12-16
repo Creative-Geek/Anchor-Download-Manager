@@ -8,15 +8,16 @@
 <h1 align="center">Anchor Download Manager</h1>
 
 <p align="center"><strong>Downloads that keep going.</strong><br>
-The familiar desktop download manager workflow. A native Windows app without a browser engine.</p>
+The familiar desktop download manager workflow. A native Windows and Linux app without a browser engine.</p>
 
 <p align="center">
   <a href="https://github.com/Creative-Geek/Anchor-Download-Manager/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg" alt="Licence: GPL-3.0-or-later"></a>
   <a href="https://github.com/Creative-Geek/Anchor-Download-Manager/releases/latest"><img src="https://img.shields.io/github/v/release/Creative-Geek/Anchor-Download-Manager?include_prereleases&label=public%20beta" alt="Latest public beta release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078d4.svg" alt="Windows 10 and 11, 64-bit">
+  <img src="https://img.shields.io/badge/Linux-x86__64-0078d4.svg" alt="Linux x86_64">
 </p>
 
-<p align="center"><sub>Windows 10 and 11, 64-bit. No account, no ads. No Electron or webview.</sub></p>
+<p align="center"><sub>Windows 10 and 11, 64-bit, and Linux x86_64. No account, no ads. No Electron or webview.</sub></p>
 
 <p align="center">
   <a href="https://anchor.creativegeek.net/"><img src="https://anchor.creativegeek.net/assets/shots/main-window-live.webp" width="880" alt="Anchor's main window with eight downloads in a table: one 2.2 GB video at 20.19 percent, three more in progress, and four complete."></a>
@@ -73,10 +74,10 @@ manager does not carry a browser of its own.
 
 ## Status
 
-Public beta source, version 0.2.5. The core download flows are built and tested; the Windows
-app, installer, browser handoff and beta updater are the current focus. 0.2.1 is the first public
-binary; [the website](https://anchor.creativegeek.net/) carries the installer. Linux and macOS
-packaging are not part of the first release.
+Public beta source, version 0.2.6. The core download flows are built and tested; the Windows
+and Linux apps, installers, browser handoff and beta updater ship together.
+[The website](https://anchor.creativegeek.net/) carries the Windows installer and the Linux tarball.
+macOS packaging is not part of this release.
 
 ## What is in the repository
 
@@ -97,11 +98,13 @@ packaging are not part of the first release.
 
 Requirements:
 
-- Windows 10/11 x64.
+- Windows 10/11 x64, or Linux x86_64 (glibc 2.35 or newer).
 - Rust 1.89 or later (the toolchain file pins the version).
-- Qt 6.8.3 or later with MSVC 2022 x64, including the Qt CMake package. The release workflow uses Qt 6.8.3 LTS.
-- CMake 3.21 or later and Visual Studio 2022 or Ninja.
-- Inno Setup 7 for the installer (not needed for a plain build).
+- Qt 6.8.3 or later, including the Qt CMake package. The release workflow uses Qt 6.8.3 LTS;
+  on Windows use MSVC 2022 x64, and on Linux use a `linux_gcc_64` build.
+- CMake 3.21 or later and Visual Studio 2022 or Ninja on Windows; Ninja and a C++20 compiler on
+  Linux.
+- Inno Setup 7 for the Windows installer (not needed for a plain build or the Linux package).
 - Node.js and pnpm for the extension tests.
 
 Build the host and the CLI:
@@ -130,6 +133,16 @@ The result is `dist\anchor` (the app and its runtime) and `dist\AnchorSetup-<ver
 `ANCHOR_QT_PREFIX` if Qt is installed elsewhere; `package.ps1` passes it to CMake and falls back to
 `cmake` on `PATH`.
 
+On Linux, package the host, the Qt app, the runtime and the quick-start guide into a tarball:
+
+```bash
+ANCHOR_QT_PREFIX="$HOME/Qt/6.8.3/gcc_64" ANCHOR_QT_JOBS=2 bash scripts/package-linux.sh
+```
+
+The result is `dist/linux/anchor-<version>-linux-x86_64.tar.gz`. Extract it and run `./install.sh`;
+the installer is per-user, needs no sudo, installs into `~/.local/lib/anchor`, creates the
+`~/.local/bin/anchor` launcher, desktop entry and icon, and registers the browser host.
+
 ## Run
 
 The packaged layout puts `anchor.exe` and `anchor-host.exe` in the same folder; the app starts the
@@ -140,8 +153,8 @@ $env:ANCHOR_HOST_EXE = "$PWD\target\debug\anchor-host.exe"
 .\qt-app\build\msvc-debug\Debug\anchor.exe
 ```
 
-The host stores its database, token and logs under `%LOCALAPPDATA%\anchor` by default. The CLI
-accepts `--data-dir` and works without the GUI.
+The host stores its database, token and logs under `%LOCALAPPDATA%\anchor` on Windows and
+`~/.anchor` on Linux by default. The CLI accepts `--data-dir` and works without the GUI.
 
 ## Tests
 
@@ -178,17 +191,21 @@ keeps it.
 
 Anchor checks a signed beta update note once a day and from **Help → Check for updates**. The
 request carries only the application version; no id and no telemetry. The note names the version
-and an HTTPS installer URL with its size and SHA-256. The app verifies the note's RSA signature and
-the installer hash before offering **Update now**; it never installs without that click. Active
-downloads pause, the installer runs over the old version, and Anchor reopens with the downloads
-resuming from their checkpoints.
+and an HTTPS package for each platform (the Windows installer and the Linux tarball) with its size
+and SHA-256. The app verifies the note's RSA signature and the package hash before offering
+**Update now**; it never installs without that click. Active downloads pause, the package installs
+over the old version, and Anchor reopens with the downloads resuming from their checkpoints. On
+Linux the update replaces the app in `~/.local/lib/anchor` while keeping the extension folder path
+and the data in `~/.anchor`.
 
 The beta is not Authenticode-signed, so Windows may warn on the first install; the site explains
 the SmartScreen step. The update note's signing key is offline and is not part of this repository.
 There is no stable channel and no automatic downgrade; a withdrawn build is marked in the note.
 
 The browser extension is loaded unpacked and cannot update itself. When an old extension sends a
-handoff, the app offers the reload instructions once per session; the guide has the same step.
+handoff, the app offers the reload instructions once per session; the guide has the same step. The
+installed Linux package places the Chromium extension in `~/.local/lib/anchor/anchor-extension` and
+the Firefox manifest folder in `~/.local/lib/anchor/anchor-extension-firefox`.
 
 ## Licence
 

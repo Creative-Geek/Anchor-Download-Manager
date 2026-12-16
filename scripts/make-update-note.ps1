@@ -25,6 +25,10 @@ param(
 
     [string] $NotesUrl = '',
 
+    [string] $LinuxPackage = '',
+
+    [string] $LinuxUrl = '',
+
     [string] $MinimumVersion = '',
 
     [ValidateRange(0, 100)]
@@ -46,6 +50,17 @@ if ($NotesUrl -and $NotesUrl -notmatch '^https://') {
 }
 if (-not (Test-Path -LiteralPath $Installer)) {
     throw "Installer not found: $Installer"
+}
+if ($LinuxPackage -or $LinuxUrl) {
+    if (-not $LinuxPackage -or -not $LinuxUrl) {
+        throw 'LinuxPackage and LinuxUrl must be provided together.'
+    }
+    if ($LinuxUrl -notmatch '^https://') {
+        throw "LinuxUrl must be https; got '$LinuxUrl'"
+    }
+    if (-not (Test-Path -LiteralPath $LinuxPackage)) {
+        throw "Linux package not found: $LinuxPackage"
+    }
 }
 if (-not (Test-Path -LiteralPath $KeyPath)) {
     throw "Signing key not found: $KeyPath"
@@ -69,6 +84,15 @@ $payload = [ordered]@{
     notesUrl = $NotesUrl
     rollout = $Rollout
     yanked = @($Yanked)
+}
+if ($LinuxPackage) {
+    $linuxItem = Get-Item -LiteralPath $LinuxPackage
+    $linuxSha = (Get-FileHash -LiteralPath $linuxItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    $payload['linux'] = [ordered]@{
+        url = $LinuxUrl
+        size = [long]$linuxItem.Length
+        sha256 = $linuxSha
+    }
 }
 $payloadJson = $payload | ConvertTo-Json -Compress -Depth 6
 $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payloadJson)
@@ -97,4 +121,8 @@ $envelope | ConvertTo-Json -Compress -Depth 4 | Set-Content -LiteralPath $OutFil
 
 Write-Host "Signed beta update note $Version"
 Write-Host "  installer: $($installerItem.Length) bytes, sha256 $sha"
+if ($LinuxPackage) {
+    $linuxItem = Get-Item -LiteralPath $LinuxPackage
+    Write-Host "  linux:     $($linuxItem.Length) bytes, sha256 $((Get-FileHash -LiteralPath $linuxItem.FullName -Algorithm SHA256).Hash.ToLowerInvariant())"
+}
 Write-Host "  note:      $OutFile"

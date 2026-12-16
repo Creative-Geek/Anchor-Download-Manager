@@ -133,10 +133,60 @@ ThirdChoice thirdChoiceFor(const TargetCheck &check, std::optional<qint64> probe
     return ThirdChoice::None;
 }
 
+namespace {
+
+void splitName(const QString &name, QString &stem, QString &ext)
+{
+    const int dot = name.lastIndexOf(QLatin1Char('.'));
+    if (dot > 0) {
+        stem = name.left(dot);
+        ext = name.mid(dot);
+    } else {
+        stem = name;
+        ext = QString();
+    }
+}
+
+bool isNumberedCopyOf(const QString &chosenName, const QString &serverName)
+{
+    QString chosenStem, chosenExt, serverStem, serverExt;
+    splitName(chosenName, chosenStem, chosenExt);
+    splitName(serverName, serverStem, serverExt);
+    if (chosenExt.compare(serverExt, Qt::CaseInsensitive) != 0) {
+        return false;
+    }
+    if (!chosenStem.startsWith(serverStem, Qt::CaseInsensitive)) {
+        return false;
+    }
+    const QString suffix = chosenStem.mid(serverStem.size());
+    if (!suffix.startsWith(QLatin1Char('_'))) {
+        return false;
+    }
+    const QString digits = suffix.mid(1);
+    if (digits.isEmpty()) {
+        return false;
+    }
+    for (const QChar c : digits) {
+        if (c < QLatin1Char('0') || c > QLatin1Char('9')) {
+            return false;
+        }
+    }
+    bool ok = false;
+    const int number = digits.toInt(&ok);
+    return ok && number >= 2;
+}
+
+} // namespace
+
 bool serverNameDiffers(const QString &chosenName, const QString &serverName)
 {
-    return !chosenName.isEmpty() && !serverName.isEmpty()
-        && serverName.compare(chosenName, Qt::CaseInsensitive) != 0;
+    if (chosenName.isEmpty() || serverName.isEmpty()) {
+        return false;
+    }
+    if (serverName.compare(chosenName, Qt::CaseInsensitive) == 0) {
+        return false;
+    }
+    return !isNumberedCopyOf(chosenName, serverName);
 }
 
 TargetAction targetActionFor(const TargetCheck &check, bool ownedByUs, ThirdChoice third)

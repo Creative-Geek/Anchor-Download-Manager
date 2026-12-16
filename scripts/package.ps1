@@ -364,6 +364,12 @@ Register Native Messaging Manifest.
     New-Item -ItemType Directory -Force -Path $guideAssets | Out-Null
     Copy-Item -LiteralPath (Join-Path $repo 'scripts\quickstart.html') `
         -Destination (Join-Path $guide 'index.html')
+    $guideHtml = Get-Content -LiteralPath (Join-Path $guide 'index.html') -Raw
+    $guideHtml = $guideHtml.Replace('__ANCHOR_VERSION__', $appVersion)
+    [System.IO.File]::WriteAllText(
+        (Join-Path $guide 'index.html'),
+        $guideHtml,
+        (New-Object System.Text.UTF8Encoding($false)))
     # The guide's public assets live in guide/assets so a source checkout outside the private
     # marketing/site tree can still build the installer (ADR-0148).
     Copy-Item -Path (Join-Path $repo 'guide\assets\*') -Destination $guideAssets

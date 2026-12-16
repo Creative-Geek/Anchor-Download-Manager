@@ -95,6 +95,24 @@ void TestAnchorQt::addFlowCategoriesAndThirdChoice()
     QVERIFY(!AddFlow::serverNameDiffers(QString(), QStringLiteral("report.docx")));
     QVERIFY(!AddFlow::serverNameDiffers(QStringLiteral("gen"), QString()));
 
+    // A collision-numbered chosen name is the server's name, not a late different name.
+    QVERIFY(!AddFlow::serverNameDiffers(QStringLiteral("report_2.docx"),
+                                        QStringLiteral("report.docx")));
+    QVERIFY(!AddFlow::serverNameDiffers(QStringLiteral("Report_3.DOCX"),
+                                        QStringLiteral("report.docx")));
+    QVERIFY(!AddFlow::serverNameDiffers(QStringLiteral("archive.tar_2.gz"),
+                                        QStringLiteral("archive.tar.gz")));
+    QVERIFY(!AddFlow::serverNameDiffers(QStringLiteral("report_2.docx"),
+                                        QStringLiteral("report_2.docx")));
+    QVERIFY(AddFlow::serverNameDiffers(QStringLiteral("report_2.docx"),
+                                       QStringLiteral("report_3.docx")));
+    QVERIFY(AddFlow::serverNameDiffers(QStringLiteral("report_v2.docx"),
+                                       QStringLiteral("report.docx")));
+    QVERIFY(AddFlow::serverNameDiffers(QStringLiteral("report_2.docx"),
+                                       QStringLiteral("report.txt")));
+    QVERIFY(AddFlow::serverNameDiffers(QStringLiteral("report.docx"),
+                                       QStringLiteral("report_2.docx")));
+
     // Ownership wins even when a file of the right size is present.
     TargetCheck ownedComplete = complete;
     ownedComplete.resumableJobId = QStringLiteral("job-2");

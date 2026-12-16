@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anchor __ANCHOR_VERSION__ beta - Quick start</title>
+<style>
+  :root {
+    --ink: #0d1b13;
+    --ink-soft: #31443a;
+    --emerald: #1fa85a;
+    --emerald-dark: #0d5c35;
+    --mint: #e8f7ee;
+    --paper: #fbfdfb;
+    --band: #f3faf6;
+    --line: #dbe7df;
+    --muted: #5d6f63;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    --sans: "Segoe UI", "Inter", "Cantarell", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 11px;
+    background: linear-gradient(145deg, #4ade80, #16a34a);
+    color: #07140c; display: grid; place-items: center;
+    font-size: 20px; font-weight: 700;
+  }
+  .brand strong { display: block; font-size: 15px; letter-spacing: .01em; }
+  .brand span { display: block; color: var(--muted); font-size: 12.5px; }
+  .eyebrow {
+    margin: 0 0 10px; color: var(--emerald-dark);
+    font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  }
+  h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; letter-spacing: -.03em; }
+  .lede { margin: 0 0 34px; color: var(--ink-soft); font-size: 18px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+  .step {
+    display: grid; grid-template-columns: 34px 1fr; gap: 14px;
+    background: var(--band); border: 1px solid var(--line); border-radius: 12px; padding: 18px;
+  }
+  .num {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--emerald); color: #07140c;
+    display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  }
+  .step strong { font-size: 15.5px; }
+  .step p { margin: 5px 0 0; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: 13px; }
+  .path {
+    display: flex; align-items: stretch; gap: 0; margin: 12px 0 8px;
+    background: #0d1b13; border-radius: 9px; overflow: hidden;
+  }
+  .path code {
+    flex: 1; min-width: 0; padding: 12px 14px; color: #d2f0df;
+    overflow-wrap: anywhere; font-size: 12.5px; line-height: 1.45;
+  }
+  .path button {
+    flex: none; border: 0; background: #16a34a; color: #07140c;
+    font: 600 12.5px var(--sans); padding: 0 16px; cursor: pointer;
+  }
+  .path button:hover { background: #4ade80; }
+  .small { color: var(--muted); font-size: 13px; }
+  kbd {
+    display: inline-block; border: 1px solid var(--line); border-bottom-width: 2px;
+    border-radius: 4px; padding: 0 5px; background: #fff;
+    font: 12px var(--mono); color: var(--ink-soft);
+  }
+  .note {
+    margin-top: 26px; padding: 14px 16px; border-left: 3px solid var(--emerald);
+    background: var(--mint); border-radius: 0 8px 8px 0; color: var(--ink-soft); font-size: 13.5px;
+  }
+  .note + .note { margin-top: 10px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="mark" aria-hidden="true">✓</div>
+    <div><strong>Anchor</strong><span>__ANCHOR_VERSION__ beta · Linux x86_64</span></div>
+  </div>
+
+  <p class="eyebrow">Quick start</p>
+  <h1>Anchor is installed.</h1>
+  <p class="lede">One step left: connect your browser.</p>
+
+  <ol class="steps">
+    <li class="step">
+      <div class="num">1</div>
+      <div>
+        <strong>Open your browser’s extensions page.</strong>
+        <p>Chrome: <code>chrome://extensions</code> · Brave: <code>brave://extensions</code> · Chromium: <code>chromium://extensions</code>. Turn on <strong>Developer mode</strong>.</p>
+      </div>
+    </li>
+
+    <li class="step">
+      <div class="num">2</div>
+      <div>
+        <strong>Load Anchor unpacked.</strong>
+        <p>Click <strong>Load unpacked</strong>, then choose this folder:</p>
+        <div class="path">
+          <code id="extension-path">__ANCHOR_EXTENSION_PATH__</code>
+          <button id="copy" type="button">Copy path</button>
+        </div>
+        <p class="small">In the folder picker press <kbd>Ctrl</kbd>+<kbd>L</kbd>, paste the path, press <kbd>Enter</kbd>, then <strong>Select Folder</strong>.</p>
+      </div>
+    </li>
+
+    <li class="step">
+      <div class="num">3</div>
+      <div>
+        <strong>For Firefox, load the temporary add-on.</strong>
+        <p>Open <code>about:debugging#/runtime/this-firefox</code>, click <strong>Load Temporary Add-on</strong>, and choose <code>manifest.json</code> in this folder:</p>
+        <div class="path">
+          <code id="firefox-extension-path">__ANCHOR_FIREFOX_EXTENSION_PATH__</code>
+          <button id="copy-firefox" type="button">Copy path</button>
+        </div>
+        <p class="small">Firefox keeps a temporary add-on only until it restarts; load it again after a restart. Chromium browsers use the folder in step 2 instead.</p>
+      </div>
+    </li>
+
+    <li class="step">
+      <div class="num">4</div>
+      <div>
+        <strong>That’s it.</strong>
+        <p>The installer already registered Anchor as the browser’s download host. If the extension says it cannot reach Anchor, open <strong>Anchor → Settings → General</strong> and click <strong>Register Native Messaging Manifest</strong>.</p>
+      </div>
+    </li>
+  </ol>
+
+  <div class="note">
+    Chrome, Brave, Chromium, Helium or Firefox. A Flatpak or Snap browser may not see the host;
+    use the distribution’s normal package if the handoff fails.
+  </div>
+  <div class="note">
+    Uninstall with <code>~/.local/lib/anchor/uninstall.sh</code>. Your jobs and downloads in
+    <code>~/.anchor</code> are kept.
+  </div>
+
+  <footer>Anchor __ANCHOR_VERSION__ beta · Linux x86_64</footer>
+</div>
+
+<script>
+  (function () {
+    function wire(pathId, buttonId) {
+      var path = document.getElementById(pathId);
+      var button = document.getElementById(buttonId);
+      if (!path || !button) return;
+
+      function selectAndCopy() {
+        var range = document.createRange();
+        range.selectNodeContents(path);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        try {
+          return document.execCommand('copy');
+        } catch (e) {
+          return false;
+        }
+      }
+
+      button.addEventListener('click', function () {
+        var text = path.textContent;
+        var idle = button.textContent;
+        var done = function () {
+          button.textContent = 'Copied';
+          window.setTimeout(function () { button.textContent = idle; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () {
+            if (selectAndCopy()) done();
+          });
+        } else if (selectAndCopy()) {
+          done();
+        }
+      });
+    }
+
+    wire('extension-path', 'copy');
+    wire('firefox-extension-path', 'copy-firefox');
+  }());
+</script>
+</body>
+</html>

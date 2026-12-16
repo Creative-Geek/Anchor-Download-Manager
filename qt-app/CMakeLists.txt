@@ -116,7 +116,7 @@ endif()
 target_include_directories(anchor_qt_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(anchor_qt_lib PUBLIC Qt6::Widgets Qt6::Network Qt6::Svg)
 if(WIN32)
-    target_link_libraries(anchor_qt_lib PRIVATE user32 shell32 ole32 uuid bcrypt)
+    target_link_libraries(anchor_qt_lib PRIVATE user32 shell32 ole32 uuid)
 endif()
 
 # The About window shows the same notices and LGPLv3 text the installer ships (ADR-0147).

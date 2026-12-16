@@ -98,6 +98,42 @@ void TestAnchorQt::updateManifestParsing()
                            {QStringLiteral("size"), 123},
                            {QStringLiteral("sha256"), QString(64, QLatin1Char('0'))}});
     QVERIFY(!UpdateManifest::parsePayload(QJsonDocument(bad).toJson(), &manifest, &error));
+
+    // The Linux package is additive: a note without it still parses for older Windows clients,
+    // and a note with it exposes both packages and validates the second block's details.
+    QVERIFY(!manifest.linuxInstaller.url.isValid());
+    QJsonObject withLinux = QJsonDocument::fromJson(QByteArray(kTestPayload)).object();
+    withLinux.insert(
+        QStringLiteral("linux"),
+        QJsonObject{{QStringLiteral("url"),
+                     QStringLiteral("https://example.com/anchor-0.2.2-linux-x86_64.tar.gz")},
+                    {QStringLiteral("size"), 456},
+                    {QStringLiteral("sha256"), QString(64, QLatin1Char('0'))}});
+    UpdateManifest linuxManifest;
+    QVERIFY2(UpdateManifest::parsePayload(QJsonDocument(withLinux).toJson(), &linuxManifest,
+                                          &error),
+             qPrintable(error));
+    QCOMPARE(linuxManifest.installerFor(UpdateManifest::Platform::Windows).size, 123);
+    QCOMPARE(linuxManifest.installerFor(UpdateManifest::Platform::Linux).size, 456);
+    QVERIFY(UpdateManifest::validInstaller(
+        linuxManifest.installerFor(UpdateManifest::Platform::Linux)));
+    QCOMPARE(linuxManifest.installerFor(UpdateManifest::Platform::Unsupported).size, 0);
+#if defined(Q_OS_LINUX)
+    QVERIFY(UpdateManifest::currentPlatform() == UpdateManifest::Platform::Linux);
+#elif defined(Q_OS_WIN)
+    QVERIFY(UpdateManifest::currentPlatform() == UpdateManifest::Platform::Windows);
+#endif
+
+    QJsonObject badLinux = QJsonDocument::fromJson(QByteArray(kTestPayload)).object();
+    badLinux.insert(
+        QStringLiteral("linux"),
+        QJsonObject{{QStringLiteral("url"),
+                     QStringLiteral("http://example.com/anchor-0.2.2-linux-x86_64.tar.gz")},
+                    {QStringLiteral("size"), 456},
+                    {QStringLiteral("sha256"), QString(64, QLatin1Char('0'))}});
+    QVERIFY(!UpdateManifest::parsePayload(QJsonDocument(badLinux).toJson(), &manifest, &error));
+    badLinux.insert(QStringLiteral("linux"), QStringLiteral("not an object"));
+    QVERIFY(!UpdateManifest::parsePayload(QJsonDocument(badLinux).toJson(), &manifest, &error));
 }
 
 void TestAnchorQt::updateEnvelopeSignature()
@@ -122,6 +158,14 @@ void TestAnchorQt::updateEnvelopeSignature()
     tamperedSignature[0] = static_cast<char>(tamperedSignature[0] ^ 0x01);
     QVERIFY(!UpdateManifest::verifyEnvelopeWithKey(envelope(payload, tamperedSignature), publicKey,
                                                     &manifest, &error));
+
+    // A corrupted key blob or truncated signature is refused, not treated as a smaller key.
+    QByteArray badKey = publicKey;
+    badKey[0] = 'X';
+    QVERIFY(!UpdateManifest::verifyEnvelopeWithKey(envelope(payload, signature), badKey,
+                                                    &manifest, &error));
+    QVERIFY(!UpdateManifest::verifyEnvelopeWithKey(envelope(payload, signature.left(64)),
+                                                    publicKey, &manifest, &error));
 }
 
 void TestAnchorQt::updateOfferDecision()

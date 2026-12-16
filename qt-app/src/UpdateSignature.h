@@ -5,12 +5,11 @@
 /// The update note is signed with an offline RSA key. The app carries only the public half;
 /// `scripts/make-update-note.ps1` holds the signing half outside the repository.
 ///
-/// Verification is Windows CNG (BCrypt) with PKCS#1 v1.5 and SHA-256. On other platforms the
-/// updater is not shipped, so the stub refuses everything rather than inventing a second trust
-/// path.
+/// Verification is portable RSA PKCS#1 v1.5 with SHA-256; the same code runs on every platform,
+/// so the Windows and Linux updaters share one trust path and one set of tests.
 class UpdateSignature {
 public:
-    /// The production public key as a BCRYPT_RSAKEY_BLOB, base64 encoded in the source.
+    /// The production public key as a BCRYPT_RSAKEY_BLOB-shaped blob, base64 encoded in the source.
     static QByteArray publicKey();
 
     /// Verifies `signature` over `payload` with the production key.

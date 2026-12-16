@@ -99,7 +99,9 @@ std::optional<qint64> sizeAfterLiveUpdate(std::optional<qint64> shown,
 
 /// True when the server's late filename should trigger the adopt/keep prompt: a non-empty server
 /// name that differs from the name the user started with. Windows filenames are case-insensitive,
-/// so `Report.docx` and `report.docx` are the same name.
+/// so `Report.docx` and `report.docx` are the same name. A chosen name that is a numbered copy of
+/// the server name (`report_2.docx` beside `report.docx`) is the same file and asks nothing: the
+/// chosen name already carries the collision suffix the add flow gave it.
 bool serverNameDiffers(const QString &chosenName, const QString &serverName);
 
 } // namespace AddFlow

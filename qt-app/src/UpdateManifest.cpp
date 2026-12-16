@@ -25,7 +25,59 @@ bool isHex(const QByteArray &text)
     return true;
 }
 
+bool parseInstaller(const QJsonObject &object, UpdateInstaller *out, QString *error,
+                    const char *missingAddress, const char *incompleteDetails)
+{
+    out->url = QUrl(object.value(QStringLiteral("url")).toString());
+    out->size = static_cast<qint64>(object.value(QStringLiteral("size")).toDouble(0));
+    out->sha256 = object.value(QStringLiteral("sha256")).toString().trimmed().toLower().toLatin1();
+    if (!out->url.isValid()
+        || out->url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) != 0) {
+        if (error) {
+            *error = QString::fromLatin1(missingAddress);
+        }
+        return false;
+    }
+    if (out->size <= 0 || out->sha256.size() != 64 || !isHex(out->sha256)) {
+        if (error) {
+            *error = QString::fromLatin1(incompleteDetails);
+        }
+        return false;
+    }
+    return true;
+}
+
 } // namespace
+
+bool UpdateManifest::validInstaller(const UpdateInstaller &installer)
+{
+    return installer.url.isValid()
+        && installer.url.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) == 0
+        && installer.size > 0 && installer.sha256.size() == 64 && isHex(installer.sha256);
+}
+
+const UpdateInstaller &UpdateManifest::installerFor(Platform platform) const
+{
+    if (platform == Platform::Windows) {
+        return installer;
+    }
+    if (platform == Platform::Linux) {
+        return linuxInstaller;
+    }
+    static const UpdateInstaller empty;
+    return empty;
+}
+
+UpdateManifest::Platform UpdateManifest::currentPlatform()
+{
+#if defined(Q_OS_WIN)
+    return Platform::Windows;
+#elif defined(Q_OS_LINUX)
+    return Platform::Linux;
+#else
+    return Platform::Unsupported;
+#endif
+}
 
 bool UpdateManifest::parseVersion(const QString &text, QVector<int> *parts)
 {
@@ -117,28 +169,27 @@ bool UpdateManifest::parsePayload(const QByteArray &payload, UpdateManifest *out
     }
 
     const QJsonObject installer = object.value(QStringLiteral("installer")).toObject();
-    manifest.installer.url = QUrl(installer.value(QStringLiteral("url")).toString());
-    manifest.installer.size =
-        static_cast<qint64>(installer.value(QStringLiteral("size")).toDouble(0));
-    manifest.installer.sha256 =
-        installer.value(QStringLiteral("sha256")).toString().trimmed().toLower().toLatin1();
-
-    if (!manifest.installer.url.isValid()
-        || manifest.installer.url.scheme().compare(QStringLiteral("https"),
-                                                  Qt::CaseInsensitive)
-               != 0) {
-        if (error) {
-            *error = QStringLiteral("The update installer address is not a valid HTTPS address.");
-        }
+    if (!parseInstaller(installer, &manifest.installer, error,
+                        "The update installer address is not a valid HTTPS address.",
+                        "The update installer details are incomplete.")) {
         return false;
     }
-    if (manifest.installer.size <= 0
-        || manifest.installer.sha256.size() != 64
-        || !isHex(manifest.installer.sha256)) {
-        if (error) {
-            *error = QStringLiteral("The update installer details are incomplete.");
+
+    // The Linux package is an additive schema-1 field. Older Windows clients ignore it, so one
+    // signed note serves both platforms; new notes carry both packages.
+    const QJsonValue linuxValue = object.value(QStringLiteral("linux"));
+    if (!linuxValue.isUndefined() && !linuxValue.isNull()) {
+        if (!linuxValue.isObject()) {
+            if (error) {
+                *error = QStringLiteral("The Linux update package details are incomplete.");
+            }
+            return false;
         }
-        return false;
+        if (!parseInstaller(linuxValue.toObject(), &manifest.linuxInstaller, error,
+                            "The Linux update package address is not a valid HTTPS address.",
+                            "The Linux update package details are incomplete.")) {
+            return false;
+        }
     }
 
     manifest.notes = object.value(QStringLiteral("notes")).toString();

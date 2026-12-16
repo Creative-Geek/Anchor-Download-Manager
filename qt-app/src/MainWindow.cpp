@@ -7,6 +7,7 @@
 #include "DuplicateDialog.h"
 #include "Foreground.h"
 #include "HostClient.h"
+#include "HostPaths.h"
 #include "Icons.h"
 #include "JobTableModel.h"
 #include "Log.h"
@@ -22,6 +23,8 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QEvent>
+#include <QFile>
+#include <QFileInfo>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QMessageBox>
@@ -440,6 +443,7 @@ void MainWindow::installUpdate(const QString &installerPath)
         this, tr("Anchor update"),
         tr("Anchor will close, install the update, and reopen. Unfinished downloads resume from "
            "their checkpoints."));
+#if defined(Q_OS_WIN)
     QTimer::singleShot(1500, this, [this, installerPath] {
         const bool started =
             QProcess::startDetached(installerPath,
@@ -456,6 +460,106 @@ void MainWindow::installUpdate(const QString &installerPath)
         m_quitting = true;
         QCoreApplication::quit();
     });
+#else
+    // The Linux package is a tarball; prepare its installer while the window can still report
+    // a failure, then hand the final replace-and-relaunch to a detached shell after this process
+    // exits. The helper waits for this PID, so the host's lifeline and checkpoints close first.
+    const QString updatesDir = QDir(HostPaths::dataDir()).filePath(QStringLiteral("updates"));
+    if (!QDir().mkpath(updatesDir)) {
+        QMessageBox::critical(this, tr("Anchor update"),
+                              tr("The update could not be prepared. Download the latest "
+                                 "version from the Anchor website."));
+        return;
+    }
+    const QString stageDir = QDir(updatesDir).filePath(QStringLiteral("install-stage"));
+    QDir(stageDir).removeRecursively();
+    if (!QDir().mkpath(stageDir)) {
+        QMessageBox::critical(this, tr("Anchor update"),
+                              tr("The update could not be prepared. Download the latest "
+                                 "version from the Anchor website."));
+        return;
+    }
+    QProcess tar;
+    tar.start(QStringLiteral("tar"), {QStringLiteral("-xzf"), installerPath,
+                                      QStringLiteral("-C"), stageDir});
+    if (!tar.waitForStarted(5000) || !tar.waitForFinished(60000)
+        || tar.exitStatus() != QProcess::NormalExit || tar.exitCode() != 0) {
+        tar.kill();
+        tar.waitForFinished(1000);
+        QMessageBox::critical(this, tr("Anchor update"),
+                              tr("The update package could not be opened. Download the latest "
+                                 "version from the Anchor website."));
+        return;
+    }
+    QString installerDir;
+    const QFileInfoList dirs =
+        QDir(stageDir).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    for (const QFileInfo &dir : dirs) {
+        if (QFileInfo::exists(QDir(dir.absoluteFilePath()).filePath(QStringLiteral("install.sh")))) {
+            installerDir = dir.absoluteFilePath();
+            break;
+        }
+    }
+    if (installerDir.isEmpty()
+        && QFileInfo::exists(QDir(stageDir).filePath(QStringLiteral("install.sh")))) {
+        installerDir = stageDir;
+    }
+    if (installerDir.isEmpty()) {
+        QMessageBox::critical(this, tr("Anchor update"),
+                              tr("The update package is missing its installer. Download the "
+                                 "latest version from the Anchor website."));
+        return;
+    }
+
+    const QString scriptPath = QDir(updatesDir).filePath(QStringLiteral("anchor-linux-update.sh"));
+    const QString logPath = QDir(updatesDir).filePath(QStringLiteral("linux-update.log"));
+    QFile script(scriptPath);
+    if (!script.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QMessageBox::critical(this, tr("Anchor update"),
+                              tr("The update could not be prepared. Download the latest "
+                                 "version from the Anchor website."));
+        return;
+    }
+    static const char kHelper[] =
+        "#!/bin/sh\n"
+        "app_pid=\"$1\"\n"
+        "installer=\"$2\"\n"
+        "log=\"$3\"\n"
+        "i=0\n"
+        "while kill -0 \"$app_pid\" 2>/dev/null && [ \"$i\" -lt 150 ]; do\n"
+        "  sleep 0.1\n"
+        "  i=$((i+1))\n"
+        "done\n"
+        "if kill -0 \"$app_pid\" 2>/dev/null; then kill -TERM \"$app_pid\" 2>/dev/null || true; fi\n"
+        "{\n"
+        "  printf '%s\\n' \"Anchor update: installing $installer\"\n"
+        "  ANCHOR_NO_OPEN=1 ANCHOR_NO_LAUNCH=1 sh \"$installer/install.sh\"\n"
+        "} >\"$log\" 2>&1\n"
+        "status=$?\n"
+        "if [ \"$status\" -ne 0 ]; then\n"
+        "  printf '%s\\n' \"Anchor update failed with status $status\" >>\"$log\"\n"
+        "  exit \"$status\"\n"
+        "fi\n"
+        "nohup \"$HOME/.local/lib/anchor/anchor\" >/dev/null 2>&1 &\n"
+        "exit 0\n";
+    script.write(kHelper);
+    script.close();
+
+    const QString appPid = QString::number(QCoreApplication::applicationPid());
+    QTimer::singleShot(1500, this, [this, scriptPath, appPid, installerDir, logPath] {
+        const bool started = QProcess::startDetached(
+            QStringLiteral("/bin/sh"), {scriptPath, appPid, installerDir, logPath});
+        if (!started) {
+            QMessageBox::critical(this, tr("Anchor update"),
+                                  tr("The update could not be started. Download the latest "
+                                     "version from the Anchor website."));
+            return;
+        }
+        m_client->shutdownHost();
+        m_quitting = true;
+        QCoreApplication::quit();
+    });
+#endif
 }
 
 void MainWindow::onUpdateDownloadFailed(const QString &message)

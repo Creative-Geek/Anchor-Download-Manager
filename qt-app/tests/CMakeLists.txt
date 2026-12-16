@@ -6,9 +6,6 @@ add_executable(tst_anchor_qt
     tst_updater.cpp
 )
 target_link_libraries(tst_anchor_qt PRIVATE anchor_qt_lib Qt6::Test)
-if(WIN32)
-    target_link_libraries(tst_anchor_qt PRIVATE bcrypt)
-endif()
 
 get_filename_component(QT_BIN_DIR "${Qt6_DIR}/../../../bin" ABSOLUTE)
 add_test(NAME tst_anchor_qt COMMAND tst_anchor_qt)

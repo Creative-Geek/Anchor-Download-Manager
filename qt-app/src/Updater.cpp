@@ -144,6 +144,14 @@ void Updater::onCheckFinished()
                                                QStringLiteral("beta"), installId(), &required,
                                                &reason);
     if (offer) {
+        const UpdateInstaller &package =
+            manifest.installerFor(UpdateManifest::currentPlatform());
+        if (!UpdateManifest::validInstaller(package)) {
+            if (m_manual) {
+                emit checkFailed(tr("No update package is available for this build."));
+            }
+            return;
+        }
         qInfo().noquote() << "update available:" << manifest.version
                           << (required ? "(required)" : "");
         emit updateAvailable(manifest, required, m_manual);
@@ -176,17 +184,28 @@ void Updater::downloadAndInstall(const UpdateManifest &manifest)
         return;
     }
 
+    const UpdateInstaller &package = manifest.installerFor(UpdateManifest::currentPlatform());
+    if (!UpdateManifest::validInstaller(package)) {
+        emit downloadFailed(tr("No update package is available for this build."));
+        return;
+    }
+
     m_manifest = manifest;
+#if defined(Q_OS_WIN)
     m_target = QDir(dir).filePath(QStringLiteral("AnchorSetup-%1.exe").arg(manifest.version));
+#else
+    m_target = QDir(dir).filePath(
+        QStringLiteral("anchor-%1-linux-x86_64.tar.gz").arg(manifest.version));
+#endif
     m_part = m_target + QStringLiteral(".part");
 
     const QFileInfo existing(m_target);
-    if (existing.exists() && existing.size() == manifest.installer.size) {
+    if (existing.exists() && existing.size() == package.size) {
         QFile file(m_target);
         if (file.open(QIODevice::ReadOnly)) {
             QCryptographicHash hash(QCryptographicHash::Sha256);
             if (hash.addData(&file)
-                && hash.result().toHex() == manifest.installer.sha256) {
+                && hash.result().toHex() == package.sha256) {
                 emit installReady(m_target);
                 return;
             }
@@ -203,7 +222,7 @@ void Updater::downloadAndInstall(const UpdateManifest &manifest)
     }
 
     m_canceled = false;
-    QNetworkRequest request(manifest.installer.url);
+    QNetworkRequest request(package.url);
     request.setTransferTimeout(kDownloadTimeoutMs);
     request.setAttribute(QNetworkRequest::CacheLoadControlAttribute,
                          QNetworkRequest::AlwaysNetwork);
@@ -220,9 +239,8 @@ void Updater::downloadAndInstall(const UpdateManifest &manifest)
         }
     });
     connect(m_downloadReply, &QNetworkReply::downloadProgress, this,
-            [this](qint64 received, qint64 total) {
-                emit downloadProgress(received,
-                                      total > 0 ? total : m_manifest.installer.size);
+            [this, packageSize = package.size](qint64 received, qint64 total) {
+                emit downloadProgress(received, total > 0 ? total : packageSize);
             });
     connect(m_downloadReply, &QNetworkReply::finished, this, &Updater::onDownloadFinished);
 }
@@ -267,8 +285,10 @@ void Updater::onDownloadFinished()
         return;
     }
 
+    const UpdateInstaller &package =
+        m_manifest.installerFor(UpdateManifest::currentPlatform());
     const QFileInfo part(m_part);
-    if (!part.exists() || part.size() != m_manifest.installer.size) {
+    if (!part.exists() || part.size() != package.size) {
         failDownload(tr("The update download was incomplete. Try again."));
         return;
     }
@@ -284,7 +304,7 @@ void Updater::onDownloadFinished()
         return;
     }
     file.close();
-    if (hash.result().toHex() != m_manifest.installer.sha256) {
+    if (hash.result().toHex() != package.sha256) {
         failDownload(tr("The update file failed its checksum. Nothing was installed."));
         return;
     }

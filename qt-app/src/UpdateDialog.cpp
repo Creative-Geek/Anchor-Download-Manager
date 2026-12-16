@@ -32,8 +32,10 @@ bool UpdateDialog::ask(QWidget *parent, const UpdateManifest &manifest, int unfi
     title->setFont(titleFont);
 
     auto *details = new QLabel(
-        tr("Version %1  ·  %2").arg(manifest.version, UpdateManifest::sizeText(
-                                                         manifest.installer.size)),
+        tr("Version %1  ·  %2").arg(
+            manifest.version,
+            UpdateManifest::sizeText(
+                manifest.installerFor(UpdateManifest::currentPlatform()).size)),
         &box);
     details->setObjectName(QStringLiteral("updateDetails"));
 
