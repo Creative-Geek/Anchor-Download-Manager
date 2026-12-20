@@ -31,6 +31,25 @@ QString siblingHostExecutable()
 
 namespace HostPaths {
 
+bool isBundleLayout(const QString &directory)
+{
+    if (directory.isEmpty()) {
+        return false;
+    }
+    // Split on both separators: the rule describes a macOS path, but the test and any cross-build
+    // check may run it on Windows, where QDir would otherwise see one long name.
+    QString normalised = QDir::cleanPath(directory);
+    normalised.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    const QStringList parts = normalised.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    if (parts.size() < 3) {
+        return false;
+    }
+    const int last = parts.size() - 1;
+    return parts.at(last) == QStringLiteral("MacOS")
+        && parts.at(last - 1) == QStringLiteral("Contents")
+        && parts.at(last - 2).endsWith(QStringLiteral(".app"), Qt::CaseInsensitive);
+}
+
 QString dataDir()
 {
     const QString overrideDir = qEnvironmentVariable("ANCHOR_DATA_DIR");
@@ -87,6 +106,11 @@ QString hostExecutable()
 
     const QString sibling = siblingHostExecutable();
     if (QFileInfo::exists(sibling)) {
+        return sibling;
+    }
+
+    if (isBundleLayout(QCoreApplication::applicationDirPath())) {
+        // Inside a bundle the host is the sibling above or it is missing; see isBundleLayout().
         return sibling;
     }
 

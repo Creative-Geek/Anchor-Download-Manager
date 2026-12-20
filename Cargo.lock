@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "anchor-cli"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "anchor-core",
  "anchor-testkit",
@@ -26,7 +26,7 @@ dependencies = [
 
 [[package]]
 name = "anchor-core"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "anchor-testkit",
  "bytes",
@@ -52,7 +52,7 @@ dependencies = [
 
 [[package]]
 name = "anchor-host"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "anchor-core",
  "anchor-proto",
@@ -71,7 +71,7 @@ dependencies = [
 
 [[package]]
 name = "anchor-proto"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "serde",
  "serde_json",
@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "anchor-testkit"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "bytes",
  "futures-util",

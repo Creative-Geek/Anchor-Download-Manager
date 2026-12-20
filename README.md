@@ -74,7 +74,7 @@ manager does not carry a browser of its own.
 
 ## Status
 
-Public beta source, version 0.2.6. The core download flows are built and tested; the Windows
+Public beta source, version 0.2.7. The core download flows are built and tested; the Windows
 and Linux apps, installers, browser handoff and beta updater ship together.
 [The website](https://anchor.creativegeek.net/) carries the Windows installer and the Linux tarball.
 macOS packaging is not part of this release.

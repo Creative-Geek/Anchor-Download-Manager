@@ -18,6 +18,11 @@ QString serverName();
 QString hostExecutable();
 QStringList hostArguments();
 
+/// True when `directory` is the executable folder inside a Mac app bundle
+/// (`…/Anchor.app/Contents/MacOS`). Exposed so the test pins the layout rule the release package
+/// depends on; the lookup treats a bundle as sibling-only and never searches above it.
+bool isBundleLayout(const QString &directory);
+
 /// Starts the host with no console window and returns the process object, or nullptr with
 /// `error` filled when the executable is missing or the process could not be created. The
 /// caller keeps the returned object: the pipe Qt holds as its stdin **is** the lifeline the

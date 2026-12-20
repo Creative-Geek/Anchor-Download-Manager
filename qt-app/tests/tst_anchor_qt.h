@@ -59,6 +59,7 @@ private slots:
     void filePropertiesShowsParentPageAsLink();
     void filePropertiesKeepsTheRecordedLocation();
     void pathsUseEnvironmentOverrides();
+    void hostExecutableInABundleIsTheSibling();
     void handoffStartHintIsRead();
     void hostClientHandshakesAndPolls();
     void routinePollsAreQuietInTheLog();

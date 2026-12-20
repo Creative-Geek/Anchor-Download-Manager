@@ -138,6 +138,31 @@ set_target_properties(anchor PROPERTIES WIN32_EXECUTABLE TRUE)
 target_link_libraries(anchor PRIVATE anchor_qt_lib)
 target_compile_definitions(anchor PRIVATE ANCHOR_VERSION="${PROJECT_VERSION}")
 
+if(APPLE)
+    # A real .app bundle is what a Mac user installs and what the browser handoff points at, so
+    # the native messaging manifest names a durable path. The host goes in Contents/MacOS beside
+    # the app executable, which is where the app looks for it (HostPaths.cpp). scripts/package-mac.sh
+    # adds the Qt runtime and signs the two executables; CMake builds the bundle itself.
+    set_target_properties(anchor PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Info.plist.in"
+        MACOSX_BUNDLE_BUNDLE_NAME "Anchor"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "net.creativegeek.anchor"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_ICON_FILE "anchor.icns"
+        XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "-"
+    )
+    # Ad-hoc signing (identity "-") is free and always available. It does not remove Gatekeeper's
+    # first-launch prompt; the owner accepted that (docs/shipping.md decision 3).
+    set(ANCHOR_MACOS_ICNS "${CMAKE_CURRENT_SOURCE_DIR}/assets/brand/anchor.icns")
+    if(EXISTS "${ANCHOR_MACOS_ICNS}")
+        target_sources(anchor PRIVATE "${ANCHOR_MACOS_ICNS}")
+        set_source_files_properties("${ANCHOR_MACOS_ICNS}" PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources")
+    endif()
+endif()
+
 if(WIN32)
     # The resource compiler embeds the icon and version info. Generated so both come from the one
     # version above instead of a second copy that drifts.

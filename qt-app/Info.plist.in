@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The bundle's property list. CMake fills the @...@ values from the workspace version (ADR-0147),
+  so the bundle, the executable and the installers all report one version.
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>Anchor</string>
+    <key>CFBundleDisplayName</key>
+    <string>Anchor Download Manager</string>
+    <key>CFBundleExecutable</key>
+    <string>anchor</string>
+    <key>CFBundleIdentifier</key>
+    <string>@MACOSX_BUNDLE_GUI_IDENTIFIER@</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@MACOSX_BUNDLE_SHORT_VERSION_STRING@</string>
+    <key>CFBundleVersion</key>
+    <string>@MACOSX_BUNDLE_BUNDLE_VERSION@</string>
+    <key>CFBundleIconFile</key>
+    <string>anchor.icns</string>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <!-- 11.0 is the oldest macOS the Qt 6.8.3 build supports. -->
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <!-- A regular app: the Dock icon and the menu bar are the only way back to a hidden window. -->
+    <key>LSUIElement</key>
+    <false/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <!-- The app talks only to the host on a local socket and to the update site over HTTPS. -->
+    <key>NSHumanReadableCopyright</key>
+    <string>Anchor Download Manager. GPL-3.0-or-later.</string>
+</dict>
+</plist>

@@ -514,6 +514,27 @@ void TestAnchorQt::pathsUseEnvironmentOverrides()
     QVERIFY(HostPaths::hostArguments().contains(QStringLiteral("--lifeline-stdin")));
 }
 
+/// A Mac bundle keeps the host beside the app executable and nowhere else. This pins the rule the
+/// release package depends on: a bundle never borrows a host from a build tree above it, because
+/// the installed app would then run a host it did not ship.
+void TestAnchorQt::hostExecutableInABundleIsTheSibling()
+{
+    // Recognised on every platform: the rule is about the folder layout, not the running OS, so
+    // building and testing it here catches a bad edit long before a Mac runs it.
+    QVERIFY(HostPaths::isBundleLayout(
+        QStringLiteral("/Applications/Anchor.app/Contents/MacOS")));
+    QVERIFY(HostPaths::isBundleLayout(
+        QStringLiteral("/Applications/Anchor.app/Contents/MacOS/")));
+    QVERIFY(HostPaths::isBundleLayout(
+        QStringLiteral("/Users/someone/Anchor.app/Contents/MacOS")));
+    QVERIFY(!HostPaths::isBundleLayout(
+        QStringLiteral("/Applications/Anchor.app/Contents")));
+    QVERIFY(!HostPaths::isBundleLayout(
+        QStringLiteral("/Users/someone/anchor/qt-app/build/macos-release")));
+    QVERIFY(!HostPaths::isBundleLayout(QStringLiteral("/usr/local/bin")));
+    QVERIFY(!HostPaths::isBundleLayout(QString()));
+}
+
 void TestAnchorQt::handoffStartHintIsRead()
 {
     // P-28: the bridge starts the app with `--from-handoff` when a browser hands a download over

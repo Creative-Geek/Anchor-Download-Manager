@@ -117,6 +117,130 @@ jobs:
           path: dist/linux/anchor-${{ steps.version.outputs.version }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
+  macos:
+    # macOS has no public download yet. This job builds the app bundle and proves it on every
+    # release so the packaging never rots while the Mac UX review is still pending; it uploads an
+    # artifact and nothing else. arm64 because that is what the owner's Mac is. macos-26 is the
+    # current arm64 image (macos-14 is retired, macos-15 is in deprecation) and matches the version
+    # the app has actually been run on.
+    runs-on: macos-26-arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          if [ '${{ github.event_name }}' = 'push' ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version='${{ github.event.inputs.version }}'
+          fi
+          cargo_version="$(sed -n '/^\[workspace\.package\]/,/^\[/p' Cargo.toml \
+            | sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
+            | head -n 1)"
+          if [ "$cargo_version" != "$version" ]; then
+            echo "Cargo.toml says $cargo_version; releasing $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: '1.99.1'
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: 'clang_64'
+          modules: ''
+          cache: true
+
+      - name: Engine and host tests (macOS)
+        run: |
+          cargo test -p anchor-core --lib
+          cargo test -p anchor-host --test host_ipc --test events --test native_messaging
+          # The bundle ships its own host; the package step later runs with --skip-build.
+          cargo build --release -p anchor-host
+
+      - name: Build and package the app bundle
+        shell: bash
+        run: |
+          # Qt 6.8.3 still links the AGL framework, which the macOS 15/26 SDKs dropped (it is
+          # still present at runtime). The owner's Mac builds against the 15.4 SDK for the same
+          # reason; pick the newest SDK at or below 15.4 that the image carries.
+          sdk="$(xcrun --show-sdk-path --sdk macosx)"
+          for candidate in $(xcodebuild -showsdks 2>/dev/null | sed -n 's/.*macosx\(1[0-5]\.[0-9]*\).*/\1/p' | sort -rV); do
+            if [ "$(printf '%s\n' "$candidate" '15.4' | sort -V | tail -n 1)" = '15.4' ]; then
+              if probe="$(xcrun --show-sdk-path --sdk "macosx$candidate" 2>/dev/null)" && [ -d "$probe" ]; then
+                sdk="$probe"
+                break
+              fi
+            fi
+          done
+          echo "building against SDKROOT=$sdk"
+          export SDKROOT="$sdk"
+          export ANCHOR_BUILD_DIR="$PWD/qt-app/build/ci"
+          cmake -S qt-app -B "$ANCHOR_BUILD_DIR" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_SYSROOT="$sdk" -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          cmake --build "$ANCHOR_BUILD_DIR" --parallel 3
+          # package-mac.sh builds the host and assembles, deploys Qt into and signs the bundle.
+          ANCHOR_QT_PREFIX="$QT_ROOT_DIR" ANCHOR_QT_JOBS=3 bash scripts/package-mac.sh --skip-build
+
+      - name: Qt tests
+        run: |
+          QT_QPA_PLATFORM=offscreen ctest --test-dir qt-app/build/ci --output-on-failure
+
+      - name: Verify the bundle starts from its own folder
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='${{ steps.version.outputs.version }}'
+          zip="dist/mac/anchor-${version}-macos.zip"
+          test -f "$zip"
+          work="$(mktemp -d)"
+          ditto -x -k "$zip" "$work"
+          app="$work/anchor.app"
+          test -d "$app" || app="$work/Anchor.app"
+          test -x "$app/Contents/MacOS/anchor"
+          test -x "$app/Contents/MacOS/anchor-host"
+          # The browser handoff registers this exact path, so it must exist and be signed.
+          codesign --verify --deep --strict "$app"
+          # Launch it the way a user does. The app writes its own log under its data folder, which
+          # is where the check reads: stdout is not guaranteed to carry the same lines.
+          data="$work/data"
+          # Offscreen: the runner has no window server, and the check is about the host the bundle
+          # starts, not about the window.
+          QT_QPA_PLATFORM=offscreen ANCHOR_DATA_DIR="$data" \
+            "$app/Contents/MacOS/anchor" >"$work/stdout.log" 2>&1 &
+          pid=$!
+          log="$data/logs/anchor.log"
+          found=''
+          for _ in $(seq 1 45); do
+            if [ -f "$log" ] && grep -q 'started anchor-host' "$log"; then found=1; break; fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          cat "$work/stdout.log" || true
+          [ -f "$log" ] && cat "$log" || true
+          if [ -z "$found" ]; then
+            echo "the app never reported starting a host" >&2
+            exit 1
+          fi
+          # The decisive check: it started the host inside the bundle, not one from a build tree.
+          grep -F "started anchor-host $app/Contents/MacOS/anchor-host" "$log" || {
+            echo "the bundle did not start the host it ships" >&2
+            exit 1
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-package
+          path: dist/mac/anchor-${{ steps.version.outputs.version }}-macos.zip
+          if-no-files-found: error
+
   release:
     needs: linux
     # VS 2022 on purpose: the Qt 6.8.3 build is msvc2022_64 and the CMake presets name the
