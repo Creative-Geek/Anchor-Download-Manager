@@ -9,7 +9,7 @@
 
 #define MyAppName "Anchor"
 #ifndef MyAppVersion
-#define MyAppVersion "0.2.8"
+#define MyAppVersion "0.2.9"
 #endif
 #define MyAppPublisher "Anchor"
 #define MyAppExeName "anchor.exe"

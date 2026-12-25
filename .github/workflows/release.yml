@@ -9,6 +9,10 @@ on:
       notes:
         description: Short release notes
         required: true
+      macos:
+        description: Also build and prove the macOS app bundle (parked; tag pushes never run it)
+        required: false
+        default: 'false'
   push:
     tags:
       - 'v*'
@@ -118,11 +122,11 @@ jobs:
           if-no-files-found: error
 
   macos:
-    # macOS has no public download yet. This job builds the app bundle and proves it on every
-    # release so the packaging never rots while the Mac UX review is still pending; it uploads an
-    # artifact and nothing else. arm64 because that is what the owner's Mac is. macos-15-arm64 is
-    # chosen over macos-26-arm64 because the free arm64 pool has much shorter waits there, and a
-    # Mac job that sits queued for a day holds the whole release (it did: run 50644416691).
+    # PARKED (owner, 2026-12-25): the public macOS build is on hold until there is a Mac to review
+    # it on, and the free arm64 queue was blocking releases for a day. This job therefore runs only
+    # when a dispatch explicitly asks for it, never on a tag push, and it never gates `release`.
+    # macos-15-arm64 is kept because its free pool waits far less than macos-26-arm64.
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.macos == 'true'
     runs-on: macos-15-arm64
     steps:
       - uses: actions/checkout@v4
@@ -242,9 +246,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    # The macOS bundle must be built and proven before anything is published: a cancelled or
-    # failed Mac job holds the release instead of letting it finish without one (ADR-0171).
-    needs: [linux, macos]
+    # The release is gated on Linux only. The macOS job is parked and must never hold a release:
+    # run 50644416691 proved that a Mac job stuck in the queue can cost a whole release.
+    needs: linux
     # VS 2022 on purpose: the Qt 6.8.3 build is msvc2022_64 and the CMake presets name the
     # "Visual Studio 17 2022" generator. windows-latest now carries Visual Studio 2026 (VS 18),
     # where that generator does not exist. ADR-0158 records the choice and the migration trigger.

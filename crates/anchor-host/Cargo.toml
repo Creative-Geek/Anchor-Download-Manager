@@ -10,8 +10,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-anchor-proto = { path = "../anchor-proto", version = "0.2.8" }
-anchor-core = { path = "../anchor-core", version = "0.2.8" }
+anchor-proto = { path = "../anchor-proto", version = "0.2.9" }
+anchor-core = { path = "../anchor-core", version = "0.2.9" }
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -25,6 +25,6 @@ url = { workspace = true }
 fs4 = { workspace = true }
 
 [dev-dependencies]
-anchor-testkit = { path = "../anchor-testkit", version = "0.2.8" }
+anchor-testkit = { path = "../anchor-testkit", version = "0.2.9" }
 
 tempfile = { workspace = true }
