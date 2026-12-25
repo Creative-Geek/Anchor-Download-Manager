@@ -20,6 +20,7 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMetaObject>
+#include <QProgressDialog>
 #include <QRadioButton>
 #include <QSpinBox>
 #include <QTabWidget>
@@ -795,8 +796,7 @@ void TestAnchorQt::refreshAddressFollowsExpiryAndSpliceRules()
 
     // The from-zero box carries the reason's own question: non-resumable prompt for ranges or
     // changed-file prompt for last_modified. Both have Yes (start over) and No (keep bytes).
-    JobSummary resumeAsk;
-    resumeAsk.restartReason = QStringLiteral("ranges");
+    JobSummary resumeAsk;    resumeAsk.restartReason = QStringLiteral("ranges");
     QVERIFY(MainWindow::restartFromZeroText(resumeAsk).startsWith(
         QStringLiteral("When trying to resume the download")));
     JobSummary changedFile;
@@ -815,6 +815,27 @@ void TestAnchorQt::refreshAddressFollowsExpiryAndSpliceRules()
     // A host from before the reason existed asks the only question it could ask.
     QCOMPARE(MainWindow::restartFromZeroText(JobSummary()),
              MainWindow::restartFromZeroText(resumeAsk));
+
+    // Releasing the update progress dialog on success must not run the cancel path, and must
+    // leave nothing to dereference: closing a QProgressDialog emits canceled() synchronously,
+    // which used to null the member and then have the caller use it — a SIGSEGV on every
+    // completed in-app update.
+    {
+        QWidget parent;
+        QProgressDialog *progress = new QProgressDialog(QStringLiteral("Downloading..."),
+                                                       QStringLiteral("Cancel"), 0, 100, &parent);
+        bool cancelled = false;
+        QObject::connect(progress, &QProgressDialog::canceled, &parent,
+                         [&cancelled] { cancelled = true; });
+        QProgressDialog *member = progress;
+        MainWindow::releaseFinishedUpdateProgress(member, &parent);
+        QVERIFY(member == nullptr);
+        QVERIFY(!cancelled);
+        QWidget parent2;
+        QProgressDialog *bare = nullptr;
+        MainWindow::releaseFinishedUpdateProgress(bare, &parent2); // a no-op, never a crash
+        QVERIFY(bare == nullptr);
+    }
 
     // The list now carries the Referer and the page the capture came from.
     QJsonObject object;

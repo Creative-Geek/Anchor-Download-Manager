@@ -120,10 +120,10 @@ jobs:
   macos:
     # macOS has no public download yet. This job builds the app bundle and proves it on every
     # release so the packaging never rots while the Mac UX review is still pending; it uploads an
-    # artifact and nothing else. arm64 because that is what the owner's Mac is. macos-26 is the
-    # current arm64 image (macos-14 is retired, macos-15 is in deprecation) and matches the version
-    # the app has actually been run on.
-    runs-on: macos-26-arm64
+    # artifact and nothing else. arm64 because that is what the owner's Mac is. macos-15-arm64 is
+    # chosen over macos-26-arm64 because the free arm64 pool has much shorter waits there, and a
+    # Mac job that sits queued for a day holds the whole release (it did: run 50644416691).
+    runs-on: macos-15-arm64
     steps:
       - uses: actions/checkout@v4
 
@@ -242,7 +242,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: linux
+    # The macOS bundle must be built and proven before anything is published: a cancelled or
+    # failed Mac job holds the release instead of letting it finish without one (ADR-0171).
+    needs: [linux, macos]
     # VS 2022 on purpose: the Qt 6.8.3 build is msvc2022_64 and the CMake presets name the
     # "Visual Studio 17 2022" generator. windows-latest now carries Visual Studio 2026 (VS 18),
     # where that generator does not exist. ADR-0158 records the choice and the migration trigger.

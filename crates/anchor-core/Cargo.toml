@@ -47,7 +47,7 @@ serde_json.workspace = true
 windows-sys.workspace = true
 
 [dev-dependencies]
-anchor-testkit = { path = "../anchor-testkit", version = "0.2.7" }
+anchor-testkit = { path = "../anchor-testkit", version = "0.2.8" }
 fs4.workspace = true
 proptest.workspace = true
 rusqlite.workspace = true

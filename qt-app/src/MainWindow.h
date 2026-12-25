@@ -58,6 +58,12 @@ public:
     /// resume-unsupported wording or the changed-file wording.
     static QString restartFromZeroText(const JobSummary &job);
 
+    /// Closes and releases the update progress dialog when the download finishes successfully,
+    /// taking the member through a reference so it is null afterwards. Closing a QProgressDialog
+    /// emits `canceled()` synchronously, so its handler is detached first: a completed download
+    /// must never run the cancel path, and the dialog must never be used after it is closed.
+    static void releaseFinishedUpdateProgress(QProgressDialog *&dialog, QObject *context);
+
     void showFromTray();
 
 protected:

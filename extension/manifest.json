@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anchor Integration",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "description": "High-speed multi-connection download integration for Anchor Downloader.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAvzgSa4EBKC1jvkm051QTcL4rCpHUhodOfaCWbLeYufc3DMRgxvHVQasiv2o3bnd9RT7GF47KeVtaGMirYaVcjrPpx/poApnGOKsqfXsL+ppF4ZZVzfWxh5QTReSYXw/IavgDyzhbe9xAId2E2L7GPc7S+gmLehxzKF9qVljBw/q7q7dpvZYVVTl2txyPv2GrF/TUikcuA+A1ApRMdLt89yQ0PygtvfB0wcmBuZMgmRdrrEFBIN5jHoBx81HAxk/n+tNWbBN3dGCbFyQWACBnIxg7Q4KmF3TcIl15p848t84vBAiZjEUcDEZOEwIBLNJxmvjBr4OeoPtZshCwcEh4EwIDAQAB",
   "permissions": [

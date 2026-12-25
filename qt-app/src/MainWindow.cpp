@@ -390,12 +390,14 @@ void MainWindow::showUpdateDialog(const UpdateManifest &manifest, bool required)
     m_updateProgress->setAutoReset(false);
     m_updateProgress->setValue(0);
     connect(m_updateProgress, &QProgressDialog::canceled, this, [this] {
-        if (m_updater) {
-            m_updater->cancelDownload();
-        }
-        if (m_updateProgress) {
-            m_updateProgress->deleteLater();
+        // Null the member first: cancelDownload() can synchronously run the failure/ready path,
+        // which reads this member, and it must never see a dialog that is about to be deleted.
+        if (QProgressDialog *progress = m_updateProgress) {
             m_updateProgress = nullptr;
+            if (m_updater) {
+                m_updater->cancelDownload();
+            }
+            progress->deleteLater();
         }
     });
     m_updateProgress->show();
@@ -426,13 +428,25 @@ void MainWindow::onDownloadProgress(qint64 received, qint64 total)
     }
 }
 
+void MainWindow::releaseFinishedUpdateProgress(QProgressDialog *&dialog, QObject *context)
+{
+    QProgressDialog *progress = dialog;
+    dialog = nullptr;
+    if (!progress) {
+        return;
+    }
+    // Everything below runs on the pointer taken above; the member is already null, so a signal
+    // raised by close() - or a handler that runs re-entrantly - can never see a closing dialog.
+    disconnect(progress, &QProgressDialog::canceled, context, nullptr);
+    progress->close();
+    progress->deleteLater();
+}
+
 void MainWindow::onUpdateReady(const QString &installerPath)
 {
-    if (m_updateProgress) {
-        m_updateProgress->close();
-        m_updateProgress->deleteLater();
-        m_updateProgress = nullptr;
-    }
+    // The download finished, so this is not a cancel: detach the cancel handler and release the
+    // dialog before installing.
+    releaseFinishedUpdateProgress(m_updateProgress, this);
     installUpdate(installerPath);
 }
 
